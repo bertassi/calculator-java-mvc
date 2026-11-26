@@ -1,0 +1,5 @@
+# Histórico
+
+2026-11-21 | mudou: adoção de control/STATUS.md com os 25 itens do TODO e as pendências do README; proposta movida para specs/; README e instruções de agentes ajustados | conferido: README, TODO e proposta originais, configuração Ant/NetBeans e trechos Java relacionados; ant clean jar antes/depois indisponível por ausência de Ant (127); compilação das 11 fontes com JDK 21 e --release 10 passou antes/depois; 16 links locais Markdown/HTML válidos; referências literais de recursos Java presentes | divergências: ordem de modernização e nomes do domínio/estado diferem entre TODO e proposta, mantidos em A conferir
+2026-11-23 | mudou: fontes do STATUS corrigidas (referência a T-005/T-007 trocada pelo TODO.md de ac3f078) | conferido: TODO.md em ac3f078, linhas 35–47 | divergências: nenhuma
+2026-11-26 | mudou: .gitignore criado (/build/ e /dist/) e os 129 arquivos compilados de build/ saíram do controle do Git; continuam no disco | conferido: todos os recursos de build/classes (png, cdr, form) têm cópia em src/ | divergências: nenhuma
