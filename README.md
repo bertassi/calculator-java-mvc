@@ -6,7 +6,7 @@ Para acompanhamento do trabalho, consulte [control/STATUS.md](control/STATUS.md)
 
 ## Como executar
 
-Requisitos: JDK compatível com o nível Java 10 configurado no projeto, Apache Ant no PATH e ambiente gráfico para a interface Swing. As bibliotecas usadas pelo projeto NetBeans estão em `lib/`.
+Você precisa de um JDK que aceite o nível Java 10 configurado no projeto, do Apache Ant 1.10.0 ou mais novo no PATH e de um ambiente gráfico, porque a interface usa Swing. As bibliotecas do projeto NetBeans ficam em `lib/`.
 
 Na raiz do repositório:
 
@@ -15,11 +15,13 @@ ant clean jar
 ant run
 ```
 
-O build usa [build.xml](build.xml) e [nbproject/project.properties](nbproject/project.properties), define `javac.source=10` e `javac.target=10` e gera `dist/java-mvc-calculator.jar`. A classe principal é `br.com.bertassi.mvccalculator.runnable.Calculator`. Também é possível abrir a raiz como projeto Java no NetBeans.
+O build usa [build.xml](build.xml) e [nbproject/project.properties](nbproject/project.properties). Ele define `javac.source=10` e `javac.target=10` e gera `dist/java-mvc-calculator.jar`. A classe principal é `br.com.bertassi.mvccalculator.runnable.Calculator`. Se preferir, abra a raiz como projeto Java no NetBeans.
+
+Ao abrir a janela, clique nos botões como numa calculadora comum. Por exemplo, digite 12, clique em `+`, digite 30 e clique em `=`. O visor mostra 42.
 
 ## Verificação
 
-`ant clean jar` compila e empacota a aplicação. Para conferir somente a compilação das fontes sem alterar os artefatos versionados, em Bash com JDK que aceite `--release 10`:
+`ant clean jar` compila e empacota a aplicação. Se você só quer conferir a compilação, sem tocar em `build/` e `dist/`, use este comando em Bash, com um JDK que aceite `--release 10`:
 
 ```bash
 scratch_dir=$(mktemp -d)
@@ -29,7 +31,7 @@ javac --release 10 -encoding UTF-8 \
   -d "$scratch_dir/classes" @"$scratch_dir/sources.txt"
 ```
 
-Esse comando verifica a compilação; a execução gráfica usa o fluxo Ant acima. O arquivo [TestCalculatorModel.java](src/br/com/bertassi/mvccalculator/test/TestCalculatorModel.java) contém exemplos comentados de chamadas ao modelo.
+Esse comando só verifica a compilação. Para ver a tela, use o fluxo com Ant acima. O arquivo [TestCalculatorModel.java](src/br/com/bertassi/mvccalculator/test/TestCalculatorModel.java) traz exemplos comentados de chamadas ao modelo.
 
 ## Estrutura
 
@@ -44,31 +46,32 @@ calculator-java-mvc/
 ├── control/                  # acompanhamento e histórico
 ├── specs/                    # proposta de arquitetura
 ├── src/br/com/bertassi/mvccalculator/
-│   ├── controller/
+│   ├── controller/           # eventos, estado e atualização da tela
 │   ├── gui/                  # telas Swing, formulários e imagens
-│   ├── model/
-│   ├── runnable/             # ponto de entrada
-│   └── test/                # exemplos de uso do modelo
+│   ├── model/                # operações aritméticas
+│   ├── runnable/             # ponto de entrada (Calculator.java)
+│   └── test/                 # exemplos de uso do modelo
 ├── lib/                      # bibliotecas do projeto NetBeans
 ├── nbproject/                # configuração e scripts Ant do NetBeans
-└── build/                    # saída do build Ant
+└── build/                    # saída da compilação (criada pelo build, fora do git)
 ```
 
-Exceções à organização por papel:
+Alguns itens ficam na raiz mesmo fugindo da organização por papel. Cada um tem um motivo:
 
-- `lib/` permanece na raiz porque `nbproject/project.xml` referencia `lib/nblibraries.properties`, que resolve os JARs locais do projeto.
-- `nbproject/` permanece na raiz porque `build.xml` importa `nbproject/build-impl.xml` e o NetBeans usa essa estrutura para abrir o projeto.
-- `build/` é a saída configurada por `build.dir=build`; preserva o caminho usado pelo Ant e pelo NetBeans.
-- `manifest.mf` permanece na raiz por ser a entrada `manifest.file` do build Ant.
-- Os exemplos em `src/.../test/` permanecem sob a raiz de fontes configurada por `src.dir=src`; a organização de testes da proposta Maven está descrita em `specs/`.
+- `lib/` fica na raiz porque `nbproject/project.xml` aponta para `lib/nblibraries.properties`, que encontra os JARs locais do projeto.
+- `nbproject/` fica na raiz porque `build.xml` importa `nbproject/build-impl.xml` e o NetBeans usa essa pasta para abrir o projeto.
+- `build/` é a saída configurada em `build.dir=build`. Manter esse caminho evita quebrar o Ant e o NetBeans.
+- `manifest.mf` fica na raiz porque é o `manifest.file` do build Ant.
+- Os exemplos em `src/.../test/` ficam dentro da pasta de fontes definida em `src.dir=src`. A organização de testes da proposta com Maven está descrita em `specs/`.
 
 ## Componentes
 
-- [Calculator.java](src/br/com/bertassi/mvccalculator/runnable/Calculator.java): entrada da aplicação.
-- [CalculatorModel.java](src/br/com/bertassi/mvccalculator/model/CalculatorModel.java): operações aritméticas.
-- [CalculatorController.java](src/br/com/bertassi/mvccalculator/controller/CalculatorController.java): eventos, estado e atualização da interface.
-- [NewCalculatorGUI.java](src/br/com/bertassi/mvccalculator/gui/NewCalculatorGUI.java): interface principal; [OldCalculatorGUI.java](src/br/com/bertassi/mvccalculator/gui/OldCalculatorGUI.java) é a interface alternativa preservada.
-- [Proposta de arquitetura](specs/ARCHITECTURE_PROPOSAL.md): desenho da modernização para Maven e domínio independente de Swing.
+- [Calculator.java](src/br/com/bertassi/mvccalculator/runnable/Calculator.java) é a entrada da aplicação. Ele liga o modelo e o controlador à tela nova.
+- [CalculatorModel.java](src/br/com/bertassi/mvccalculator/model/CalculatorModel.java) faz as operações aritméticas.
+- [CalculatorController.java](src/br/com/bertassi/mvccalculator/controller/CalculatorController.java) trata os eventos, guarda o estado e atualiza a interface.
+- [NewCalculatorGUI.java](src/br/com/bertassi/mvccalculator/gui/NewCalculatorGUI.java) é a interface principal.
+- [OldCalculatorGUI.java](src/br/com/bertassi/mvccalculator/gui/OldCalculatorGUI.java) é a interface antiga, mantida como legado. Ela tem o próprio `main`, que só abre a janela, sem modelo nem controlador.
+- [Proposta de arquitetura](specs/ARCHITECTURE_PROPOSAL.md) descreve a modernização para Maven e para um domínio independente de Swing.
 
 ## Licença
 
