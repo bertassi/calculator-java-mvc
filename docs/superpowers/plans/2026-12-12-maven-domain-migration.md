@@ -67,7 +67,7 @@ calculator-java-mvc/
 
 ---
 
-### Tarefa 1: Projeto Maven mínimo rodando a GUI atual, sem mover nada ainda
+### Task 1: Projeto Maven mínimo rodando a GUI atual, sem mover nada ainda
 
 **Files:**
 - Create: `pom.xml`
@@ -97,7 +97,7 @@ git commit -m "build: add Maven project skeleton with wrapper"
 
 ---
 
-### Tarefa 2: Mover fontes e recursos para o layout Maven, sem mudar código
+### Task 2: Mover fontes e recursos para o layout Maven, sem mudar código
 
 **Files:**
 - Move: `src/br/com/bertassi/mvccalculator/**/*.java` → `src/main/java/br/com/bertassi/mvccalculator/**/*.java`
@@ -134,7 +134,7 @@ git commit -m "build: move sources and resources to the Maven layout"
 
 ---
 
-### Tarefa 3: Extrair `domain.CalculatorEngine` com testes JUnit 5
+### Task 3: Extrair `domain.CalculatorEngine` com testes JUnit 5
 
 **Files:**
 - Create: `src/main/java/br/com/bertassi/mvccalculator/domain/Operation.java`
@@ -216,8 +216,7 @@ Expected: FAIL com "cannot find symbol: class CalculatorEngine"
 Run: `./mvnw -q test`
 Expected: todos os testes de `CalculatorEngineTest` em verde
 
-- [ ] **Passo 5: Remover `CalculatorModel.java`, `ButtonID.java`, `OperationID.java`, `TestCalculatorModel.java`** (seus papéis já foram absorvidos por `domain`; `CalculatorController` ainda os importa nesta tarefa — isso é corrigido na Tarefa 4, então compilar aqui vai falhar até lá. Se preferir manter o build verde a cada commit, mover este passo para o início da Tarefa 4 em vez do fim desta.)
-- [ ] **Passo 6: Commit**
+- [ ] **Passo 5: Commit**
 
 ```bash
 git add -A
@@ -226,7 +225,7 @@ git commit -m "feat(domain): extract CalculatorEngine with JUnit 5 coverage"
 
 ---
 
-### Tarefa 4: Controller depende do `domain`, não mais de `CalculatorModel`/`ButtonID`/`OperationID`
+### Task 4: Controller depende do `domain`, não mais de `CalculatorModel`/`ButtonID`/`OperationID`
 
 **Files:**
 - Modify: `src/main/java/br/com/bertassi/mvccalculator/controller/CalculatorController.java`
@@ -235,6 +234,7 @@ git commit -m "feat(domain): extract CalculatorEngine with JUnit 5 coverage"
 - Consumes: `domain.CalculatorEngine`, `domain.CalculatorState`, `domain.Operation` (Tarefa 3).
 - Produces: `CalculatorController(CalculatorEngine engine, NewCalculatorGUI view)` — a view continua `NewCalculatorGUI` diretamente (a interface enxuta de view, T-008, fica fora desta rodada: não está no alcance decidido em `control/STATUS.md`).
 
+- [ ] **Passo 0: Remover `CalculatorModel.java`, `ButtonID.java`, `OperationID.java`, `TestCalculatorModel.java`** de `src/main/java/.../model/` e `src/main/java/.../test/` (seus papéis já foram absorvidos por `domain` na Tarefa 3). O projeto não compila entre este passo e o próximo, até `CalculatorController` parar de importá-los — por isso ambos os passos acontecem antes de qualquer verificação de build nesta tarefa.
 - [ ] **Passo 1: Reescrever `CalculatorController`** para chamar `engine.digit(...)`, `engine.operation(Operation.ADD)`, `engine.equals()`, etc. em vez de manter `acumulator`/`register`/`operation` localmente, e usar `view.setJLabelVisor(state.display())` para renderizar o `CalculatorState` retornado por cada chamada. Remover os logs `System.out.println` de fluxo normal (T-023) nesta reescrita, já que o arquivo está sendo tocado por completo.
 - [ ] **Passo 2: Atualizar `Calculator.java` (app)** para instanciar `new CalculatorEngine()` em vez de `new CalculatorModel()`.
 - [ ] **Passo 3: Compilar**
@@ -261,7 +261,7 @@ git commit -m "refactor(controller): depend on domain.CalculatorEngine"
 
 ---
 
-### Tarefa 5: Enum para o mapeamento de teclas numéricas, limpeza final de estilo
+### Task 5: Enum para o mapeamento de teclas numéricas, limpeza final de estilo
 
 **Files:**
 - Modify: `src/main/java/br/com/bertassi/mvccalculator/controller/CalculatorController.java`
@@ -290,7 +290,7 @@ git commit -m "style(controller): deduplicate digit listeners and normalize nami
 
 ---
 
-### Tarefa 6: Remover Ant/NetBeans e atualizar documentação
+### Task 6: Remover Ant/NetBeans e atualizar documentação
 
 **Files:**
 - Delete: `build.xml`, `manifest.mf`, `nbproject/`, `lib/`
