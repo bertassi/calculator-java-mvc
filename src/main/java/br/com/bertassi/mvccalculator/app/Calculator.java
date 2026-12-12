@@ -6,8 +6,8 @@
 package br.com.bertassi.mvccalculator.app;
 
 import br.com.bertassi.mvccalculator.controller.CalculatorController;
+import br.com.bertassi.mvccalculator.domain.CalculatorEngine;
 import br.com.bertassi.mvccalculator.gui.NewCalculatorGUI;
-import br.com.bertassi.mvccalculator.model.CalculatorModel;
 
 /**
  *
@@ -17,8 +17,8 @@ public class Calculator
 {
     public static void main (String args[])
     {
-        CalculatorModel calculatorModel = new CalculatorModel();
+        CalculatorEngine calculatorEngine = new CalculatorEngine();
         NewCalculatorGUI calculatorView = new NewCalculatorGUI();
-        CalculatorController calculatorController = new CalculatorController(calculatorModel, calculatorView);
-    }  
+        CalculatorController calculatorController = new CalculatorController(calculatorEngine, calculatorView);
+    }
 }
