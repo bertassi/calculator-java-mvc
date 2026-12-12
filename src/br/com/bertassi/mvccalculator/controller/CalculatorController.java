@@ -10,6 +10,7 @@ import java.awt.event.ActionListener;
 import br.com.bertassi.mvccalculator.model.CalculatorModel;
 import br.com.bertassi.mvccalculator.model.ButtonID;
 import br.com.bertassi.mvccalculator.model.OperationID;
+import br.com.bertassi.mvccalculator.model.exceptions.DivideByZeroException;
 import java.awt.event.ActionEvent;
 
 /**
@@ -315,7 +316,7 @@ public class CalculatorController
     // <editor-fold defaultstate="collapsed" desc="Action Performed">
     private void buttonActionPerformed (ActionEvent evt, int id)
     {    
-        if (this.view.getJLabelVisor().getText().equals("0") && this.append == false && this.getOperation(this.operation) == "IDLE")
+        if (this.view.getJLabelVisor().getText().equals("0") && this.append == false && this.operation == OperationID.IDLE)
         {
             this.append = true;
                     
@@ -376,7 +377,7 @@ public class CalculatorController
                     break;
             }
         }
-        else if (!this.view.getJLabelVisor().getText().equals("0") && this.append == true && this.getOperation(this.operation) == "IDLE")
+        else if (!this.view.getJLabelVisor().getText().equals("0") && this.append == true && this.operation == OperationID.IDLE)
         {
             if (this.view.getJLabelVisor().getText().length() < 18 )
             {
@@ -441,7 +442,7 @@ public class CalculatorController
                 }
             }
         } 
-        if (!this.view.getJLabelVisor().getText().equals("0") && this.append == false && this.getOperation(this.operation) != "IDLE")
+        if (!this.view.getJLabelVisor().getText().equals("0") && this.append == false && this.operation != OperationID.IDLE)
         {
             this.append = true;
             
@@ -502,7 +503,7 @@ public class CalculatorController
                     break;
             }
         }
-        else if (!this.view.getJLabelVisor().getText().equals("0") && this.append == true && this.getOperation(this.operation) != "IDLE")
+        else if (!this.view.getJLabelVisor().getText().equals("0") && this.append == true && this.operation != OperationID.IDLE)
         {
             if (this.view.getJLabelVisor().getText().length() < 18 )
             {
@@ -660,31 +661,42 @@ public class CalculatorController
                 if(this.operation == OperationID.ADD)
                 {
                     System.out.println("Entrando na operação EQUAL + ADD...");
-                    this.acumulator = this.model.Add(this.register, this.acumulator);
+                    this.acumulator = this.model.add(this.register, this.acumulator);
                     this.updateScreen(String.valueOf(this.acumulator));
                     this.append = false;
                 }
                 if(this.operation == OperationID.SUBTRACT)
                 {
                     System.out.println("Entrando na operação EQUAL + SUBTRACT...");
-                    this.acumulator = this.model.Subtract(this.register, this.acumulator);
+                    this.acumulator = this.model.subtract(this.register, this.acumulator);
                     this.updateScreen(String.valueOf(this.acumulator));
                     this.append = false;
                 }
                 if(this.operation == OperationID.MULTIPLY)
                 {
                     System.out.println("Entrando na operação EQUAL + MULTIPLY...");
-                    this.acumulator = this.model.Mutiply(this.register, this.acumulator);
+                    this.acumulator = this.model.multiply(this.register, this.acumulator);
                     this.updateScreen(String.valueOf(this.acumulator));
                     this.append = false;
                 }
                 if(this.operation == OperationID.DIVIDE)
                 {
                     System.out.println("Entrando na operação EQUAL + DIVIDE...");
-                    this.acumulator = this.model.Divide(this.register, this.acumulator);
-                    this.updateScreen(String.valueOf(this.acumulator));
+                    try
+                    {
+                        this.acumulator = this.model.divide(this.register, this.acumulator);
+                        this.updateScreen(String.valueOf(this.acumulator));
+                    }
+                    catch (DivideByZeroException ex)
+                    {
+                        System.out.println(ex.getMessage());
+                        this.acumulator = 0;
+                        this.register = 0;
+                        this.operation = OperationID.IDLE;
+                        this.updateScreen("Error");
+                    }
                     this.append = false;
-                }                  
+                }
                 break;
                 
             case OperationID.IDLE:
@@ -716,7 +728,7 @@ public class CalculatorController
                     // Armazena o valor da tela no acumulador.
                     this.setAcumulator(Double.parseDouble(this.view.getJLabelVisor().getText()));
                     // Faz o cálculo e coloca o resultado no acumuador.
-                    this.setAcumulator(this.model.ChangeSignal(this.getAcumulator()));
+                    this.setAcumulator(this.model.changeSignal(this.getAcumulator()));
                     // Apresenta o valor do acumulador na tela.
                     this.updateScreen(String.valueOf(this.getAcumulator()));                    
                 }                
@@ -730,7 +742,7 @@ public class CalculatorController
                     // Armazena o valor da tela no acumulador.
                     this.setAcumulator(Double.parseDouble(this.view.getJLabelVisor().getText()));
                     // Faz o cálculo e coloca o resultado no acumuador.
-                    this.setAcumulator(this.model.Percentage(this.getAcumulator()));
+                    this.setAcumulator(this.model.percentage(this.getAcumulator()));
                     // Apresenta o valor do acumulador na tela.
                     this.updateScreen(String.valueOf(this.getAcumulator()));
                 }

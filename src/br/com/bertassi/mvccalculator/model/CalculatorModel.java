@@ -13,22 +13,22 @@ import br.com.bertassi.mvccalculator.model.exceptions.DivideByZeroException;
  */
 public class CalculatorModel
 {
-    public double Add (double a, double b)
+    public double add (double a, double b)
     {
         return a + b;
     }
 
-    public double Subtract (double a, double b)
+    public double subtract (double a, double b)
     {
         return a - b;
     }
 
-    public double Mutiply (double a, double b)
+    public double multiply (double a, double b)
     {
         return a * b;
     }
 
-    public double Divide (double dividend, double divisor) throws DivideByZeroException
+    public double divide (double dividend, double divisor) throws DivideByZeroException
     {
         if (divisor == 0)
         {
@@ -39,14 +39,14 @@ public class CalculatorModel
             return dividend / divisor;
         }
     }
-    
-    public double Percentage (double a)
+
+    public double percentage (double a)
     {
         return a / 100;
-    }   
+    }
 
-    public double ChangeSignal (double a)
+    public double changeSignal (double a)
     {
         return -a;
-    }      
+    }
 }

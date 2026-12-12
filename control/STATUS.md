@@ -34,9 +34,6 @@
 
 ## Débitos técnicos
 
-- T-001 — Corrigir comparações de `String` com `==` no controller, substituindo por enum ou `.equals(...)`; dívida confirmada por inspeção, sem falha funcional reproduzida. — fonte: `TODO.md` no commit `ac3f078`; `src/br/com/bertassi/mvccalculator/controller/CalculatorController.java`.
-- T-002 — Tratar `DivideByZeroException` no controller: exibir erro no visor, preservar estado consistente e cobrir com teste; ausência de tratamento confirmada por inspeção. — fonte: `TODO.md` no commit `ac3f078`; `src/br/com/bertassi/mvccalculator/controller/CalculatorController.java`.
-- T-003 — Corrigir métodos públicos do modelo: substituir PascalCase e o typo `Mutiply` por `add`, `subtract`, `multiply`, `divide`, `percentage`, `changeSignal`. — fonte: `TODO.md` no commit `ac3f078`; `src/br/com/bertassi/mvccalculator/model/CalculatorModel.java`.
 - T-011 — Remover artefatos gerados versionados (`build/` e `dist/`, se existir) e ajustar `.gitignore` para build e arquivos locais de IDE. — fonte: `TODO.md` no commit `ac3f078`; `build/`.
 - T-014 — Criar testes reais com JUnit 5 no lugar dos exemplos comentados; cobrir operações básicas, divisão por zero, sinal, decimal, clear, repetição de igual e limite de caracteres. — fonte: `TODO.md` no commit `ac3f078`; `src/br/com/bertassi/mvccalculator/test/TestCalculatorModel.java`.
 - D-001 — Rever configurações locais do NetBeans versionadas: `user.properties.file` aponta para uma instalação Windows. Coordenar com T-012. — fonte: `README.md` no commit `ac3f078`, Limitações Conhecidas; `nbproject/private/private.properties`.
