@@ -3,7 +3,7 @@
  *  Developed by Bertassi
  *  Copyright 2018 All Rights Reserved
  */
-package br.com.bertassi.mvccalculator.runnable;
+package br.com.bertassi.mvccalculator.app;
 
 import br.com.bertassi.mvccalculator.controller.CalculatorController;
 import br.com.bertassi.mvccalculator.gui.NewCalculatorGUI;
