@@ -1,5 +1,9 @@
 # Status
 
+## Próximo passo
+
+Migração de Maven + domínio concluída, revisada (6 tarefas + revisão final de branch, sem achados Critical) e já integrada à `main` (merge local + push, commit `cc755e9`, 2026-12-12). O que falta: escrever a página de história da arquitetura e a documentação separada de instalação/execução/como contribuir, conforme já decidido na seção "Plano de modernização" abaixo — essa etapa é um "fato consumado" agora, pode começar quando o Eduardo quiser. Usar diagramas em orientação vertical (preferência permanente dele).
+
 ## Plano de modernização (decidido em 2026-12-12)
 
 Decisão do Eduardo, registrada antes de executar qualquer migração:
