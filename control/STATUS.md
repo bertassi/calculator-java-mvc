@@ -1,9 +1,14 @@
 # Status
 
-## A conferir
+## Plano de modernização (decidido em 2026-12-12)
 
-- Confirmar a ordem de modernização antes de executá-la: o TODO de 2026-07-26 recomendava build Ant → testes do comportamento atual → correções → engine → enums → view/controller → Maven → retirada de gerados → UI → README; a proposta recomenda Maven → mover fontes/recursos → JUnit → engine/testes → enums → view/controller → UI → limpeza → README → retirar Ant/NetBeans. Nenhuma dessas sequências foi executada nesta visita. — fonte: `TODO.md` no commit `ac3f078`, seção “Sequencia recomendada de execucao” (histórico Git), e [proposta](../specs/ARCHITECTURE_PROPOSAL.md), seção “Sequência a confirmar”.
-- Confirmar os nomes do desenho futuro: o TODO sugere `core/CalculatorEngine` e `CalculatorDisplayState`; a proposta usa `domain/CalculatorEngine` e `CalculatorState`. São alvos propostos, sem implementação correspondente. — fonte: `TODO.md` em `ac3f078`, linhas 35–47, e [proposta](../specs/ARCHITECTURE_PROPOSAL.md), seções Estrutura proposta e Camadas.
+Decisão do Eduardo, registrada antes de executar qualquer migração:
+
+- **Alcance desta rodada:** migrar o build de Ant/NetBeans para Maven, subir o alvo de Java 10 para Java 21 (LTS), e extrair o núcleo de cálculo (`domain/CalculatorEngine`, sem Swing) com testes JUnit 5. Resolve T-005, T-006, T-007, T-008, T-009, T-010, T-011, T-013, T-014, T-015, T-016, T-017, T-019, T-022, T-023 em conjunto.
+- **Fora desta rodada:** trocar Swing por JavaFX. Fica para uma fase futura separada, só depois de Maven e o núcleo estarem estáveis — decisão explícita do Eduardo, não é só a recomendação antiga da proposta.
+- **Nomes do domínio:** usar os nomes da proposta (`domain/CalculatorEngine`, `domain/CalculatorState`, `domain/Operation`), não os do TODO antigo (`core/CalculatorEngine`, `CalculatorDisplayState`). Resolve a divergência registrada antes em "A conferir".
+- **Ordem de execução escolhida:** Maven primeiro (estrutura `src/main/java` e `src/test/java`, Maven Wrapper) → mover fontes e recursos para o layout Maven, sem mudar comportamento → extrair `domain/CalculatorEngine` com testes JUnit cobrindo os cenários de T-014 → adaptar `controller` para depender do `domain`, não mais direto de `CalculatorModel` → limpar logs e `ButtonID`/`OperationID` como enum → remover Ant/NetBeans e artefatos gerados → atualizar README com os novos comandos. Essa ordem resolve a divergência registrada antes em "A conferir": prioriza ter o build novo funcionando antes de tocar na lógica, para poder validar cada passo compilando e rodando o `jar`/`mvnw package`.
+- **Depois da migração:** escrever uma página de história da arquitetura (por que o projeto começou em Swing/Ant/NetBeans, que problema isso trazia, o que foi corrigido, por que modernizar) com diagramas verticais, e uma documentação separada de instalação/execução/testes/como contribuir. Essa etapa só começa depois que a migração for um fato consumado — a história não pode ser escrita antes do que ela descreve.
 
 ## Tarefas abertas
 
