@@ -11,17 +11,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Behavioral coverage for {@link CalculatorEngine}, porting the state
- * machine that today lives split between {@code CalculatorModel}
- * (arithmetic) and {@code CalculatorController} (digit/operator/append
- * bookkeeping). Every scenario here was traced against the current
- * controller logic before being written, so a green suite here is
- * evidence the domain layer reproduces today's visible behavior exactly.
+ * machine that used to live split between the calculator's model
+ * (arithmetic) and its controller (digit/operator/append bookkeeping) --
+ * see the git history at commit {@code 9bb4a00} for the original code.
+ * Every scenario here was traced against that original controller logic
+ * before being written, so a green suite here is evidence the domain
+ * layer reproduces the original calculator's visible behavior exactly.
  *
  * @author eduardo
  */
 public class CalculatorEngineTest
 {
-    // --- Examples given by the task brief ---
+    // --- Basic examples ---
 
     @Test
     void addsTwoNumbers ()
@@ -48,13 +49,14 @@ public class CalculatorEngineTest
     @Test
     void chainedOperationsReuseTheAccumulator ()
     {
-        // Traced against the real CalculatorController: pressing an
-        // operator always sets register = current accumulator, even when
-        // the same operator is pressed twice in a row. So "10 + 5 + 5 ="
-        // does NOT add 10+5+5=20; the second "+" overwrites the register
-        // with 5 (the value just typed), and only the last operand pair
-        // (5 + 5) is actually applied. Confirmed with a standalone trace
-        // of the exact controller logic: result is 10.0, not 20.0.
+        // Traced against the original controller (commit 9bb4a00):
+        // pressing an operator always sets register = current
+        // accumulator, even when the same operator is pressed twice in a
+        // row. So "10 + 5 + 5 =" does NOT add 10+5+5=20; the second "+"
+        // overwrites the register with 5 (the value just typed), and
+        // only the last operand pair (5 + 5) is actually applied.
+        // Confirmed with a standalone trace of the original controller
+        // logic: result is 10.0, not 20.0.
         CalculatorEngine engine = new CalculatorEngine();
         engine.digit(1); engine.digit(0);
         engine.operation(Operation.ADD);
@@ -68,19 +70,20 @@ public class CalculatorEngineTest
     @Test
     void percentageDoesNothingWhenAccumulatorIsZero ()
     {
-        // The task brief's own example asserts "0.0" here, but that does
-        // not match the real controller: the initial screen text is the
-        // literal "0" (set via updateScreen("0") in the constructor), and
-        // the zero guard (if (this.acumulator != 0)) means percentage()
-        // never touches the screen when the accumulator is zero. Verified
-        // with a standalone trace of the exact controller logic. "0.0"
-        // would only appear after an arithmetic operation actually ran.
+        // "0.0" would be the naive expectation, but that does not match
+        // the original controller: the initial screen text is the
+        // literal "0" (set when the screen is first drawn), and the zero
+        // guard (accumulator != 0) means percentage() never touches the
+        // screen when the accumulator is zero. Verified with a
+        // standalone trace of the original controller logic (commit
+        // 9bb4a00). "0.0" would only appear after an arithmetic
+        // operation actually ran.
         CalculatorEngine engine = new CalculatorEngine();
         CalculatorState state = engine.percentage();
         assertEquals("0", state.display());
     }
 
-    // --- T-014 scenarios not covered by the examples above ---
+    // --- Additional scenarios not covered by the examples above ---
 
     @Test
     void subtractsTwoNumbers ()
@@ -160,12 +163,12 @@ public class CalculatorEngineTest
     @Test
     void digitAfterChangeSignalIsAppendedNotDiscarded ()
     {
-        // Found during review: the real controller's CHANGESIGNAL case
-        // sets this.operation = OperationID.CHANGESIGNAL unconditionally
-        // (unlike PERCENTAGE, it is never reset back to IDLE). So after
+        // The original controller's change-sign case sets its operation
+        // field to a non-arithmetic marker unconditionally (unlike
+        // percentage, it is never reset back to idle). So after
         // changeSignal(), the engine's internal "operation pending" state
-        // must stay true, exactly like the controller, instead of
-        // silently discarding the next digit. Right after digit(7),
+        // must stay true, exactly like the original controller, instead
+        // of silently discarding the next digit. Right after digit(7),
         // append is already true, so the next digit after changeSignal()
         // is appended to "-7.0", not replaced and not dropped.
         CalculatorEngine engine = new CalculatorEngine();
@@ -195,13 +198,13 @@ public class CalculatorEngineTest
     @Test
     void digitAfterChangeSignalOnZeroAccumulatorIsDiscarded ()
     {
-        // The zero guard skips the sign flip, but this.operation still
-        // flips to the non-IDLE marker (set before the guard in the real
-        // controller). Display stays the literal "0", and the next digit
-        // matches none of buttonActionPerformed's four branches (it needs
-        // display != "0" for the "operation pending" branches), so it is
-        // silently discarded -- a real quirk of the controller, preserved
-        // here rather than fixed.
+        // The zero guard skips the sign flip, but the "operation
+        // pending" marker is still set (it was set before the guard in
+        // the original controller). Display stays the literal "0", and
+        // the next digit matches none of digit()'s four branches (it
+        // needs display != "0" for the "operation pending" branches), so
+        // it is silently discarded -- a real quirk of the original
+        // controller, preserved here rather than fixed.
         CalculatorEngine engine = new CalculatorEngine();
         engine.changeSignal();
         CalculatorState state = engine.digit(9);
@@ -211,13 +214,57 @@ public class CalculatorEngineTest
     @Test
     void equalsAfterChangeSignalIsANoOp ()
     {
-        // this.operation is now the CHANGESIGNAL marker, which matches
-        // none of the ADD/SUBTRACT/MULTIPLY/DIVIDE checks in equals().
+        // No operator was pending before changeSignal() (only a digit
+        // was typed), so there was nothing for it to discard: equals()
+        // simply finds no pending ADD/SUBTRACT/MULTIPLY/DIVIDE and leaves
+        // the screen untouched.
         CalculatorEngine engine = new CalculatorEngine();
         engine.digit(7);
         engine.changeSignal();
         CalculatorState state = engine.equals();
         assertEquals("-7.0", state.display());
+    }
+
+    @Test
+    void equalsAfterChangeSignalDiscardsThePendingOperatorEnteredBeforeIt ()
+    {
+        // The documented parity fix: the original controller's
+        // change-sign case overwrites its operation field unconditionally,
+        // so a binary operator entered before changeSignal() is pressed
+        // is discarded -- the next "=" does nothing with it. "10 + 5 +/-
+        // =" in the original controller gives -5.0: changeSignal() flips
+        // the just-typed 5 to -5 and discards the pending "+", so the
+        // final "=" finds no pending operator and leaves the screen at
+        // -5.0 (it does NOT compute 10 + (-5) = 5.0). Verified against
+        // the original controller logic at commit 9bb4a00.
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(1); engine.digit(0);
+        engine.operation(Operation.ADD);
+        engine.digit(5);
+        engine.changeSignal(); // display="-5.0", pending ADD discarded
+        CalculatorState state = engine.equals();
+        assertEquals("-5.0", state.display());
+    }
+
+    @Test
+    void equalsAfterChangeSignalDiscardsThePendingOperatorEvenAfterAPriorEquals ()
+    {
+        // Same parity fix, but the pending operator this time comes from
+        // a register that already absorbed one "=": "10 + 5 = +/- ="
+        // gives -15.0 in the original controller. After "10 + 5 =", the
+        // display and accumulator are 15.0 and there is no pending
+        // operator yet. changeSignal() flips it to -15.0; there is still
+        // no pending operator to discard, so the final "=" is a no-op and
+        // the screen stays at -15.0. Verified against the original
+        // controller logic at commit 9bb4a00.
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(1); engine.digit(0);
+        engine.operation(Operation.ADD);
+        engine.digit(5);
+        engine.equals(); // display="15.0"
+        engine.changeSignal(); // display="-15.0"
+        CalculatorState state = engine.equals();
+        assertEquals("-15.0", state.display());
     }
 
     @Test
@@ -286,5 +333,45 @@ public class CalculatorEngineTest
         engine.digit(4); engine.digit(2);
         CalculatorState state = engine.equals();
         assertEquals("42", state.display());
+    }
+
+    @Test
+    void chainingOperatorAfterEqualsUsesResult ()
+    {
+        // "10 + 5 = * 2 =" -> the first "=" produces 15.0 and leaves it
+        // as the accumulator; pressing "*" then registers THAT result
+        // (15) as the new register, so the second "=" computes
+        // 15 * 2 = 30.0. This is different from chainedOperationsReuseTheAccumulator
+        // (operator -> operator, no "=" in between) and from
+        // repeatingEqualsReappliesTheSameRegisterEachTime (only "="
+        // repeated): here a result produced by "=" is reused as the
+        // left-hand operand of a brand-new operation.
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(1); engine.digit(0);
+        engine.operation(Operation.ADD);
+        engine.digit(5);
+        engine.equals(); // display="15.0"
+        engine.operation(Operation.MULTIPLY);
+        engine.digit(2);
+        CalculatorState state = engine.equals();
+        assertEquals("30.0", state.display());
+    }
+
+    @Test
+    void digitAfterEqualsReplacesDisplay ()
+    {
+        // "10 + 5 =" leaves the screen at "15.0" with append=false, so a
+        // digit typed right afterwards -- with no changeSignal() in
+        // between -- starts a brand-new operand and replaces the screen
+        // instead of concatenating onto "15.0".
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(1); engine.digit(0);
+        engine.operation(Operation.ADD);
+        engine.digit(5);
+        CalculatorState afterEquals = engine.equals();
+        assertEquals("15.0", afterEquals.display());
+
+        CalculatorState afterDigit = engine.digit(7);
+        assertEquals("7", afterDigit.display());
     }
 }

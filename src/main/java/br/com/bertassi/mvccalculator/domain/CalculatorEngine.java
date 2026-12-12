@@ -7,24 +7,25 @@ package br.com.bertassi.mvccalculator.domain;
 
 /**
  * Pure domain port of the calculator's behavior, with no dependency on
- * Swing or AWT. This absorbs two things that used to live apart:
+ * Swing or AWT. This absorbs two things that used to live apart in the
+ * previous controller-centric design (see the git history at commit
+ * {@code 9bb4a00} for the original code):
  * <ul>
- *   <li>the arithmetic from {@code CalculatorModel} ({@code add},
- *       {@code subtract}, {@code multiply}, {@code divide},
- *       {@code percentage}, {@code changeSignal});</li>
- *   <li>the state machine from {@code CalculatorController}
- *       ({@code acumulator}, {@code register}, {@code operation},
- *       {@code append}, and the digit/operator dispatch inside
- *       {@code buttonActionPerformed}/{@code operationActionPerformed}).</li>
+ *   <li>the arithmetic ({@code add}, {@code subtract}, {@code multiply},
+ *       {@code divide}, {@code percentage}, {@code changeSignal});</li>
+ *   <li>the state machine ({@code acumulator}, {@code register},
+ *       {@code operation}, {@code append}, and the digit/operator
+ *       dispatch that used to live in the view's button handlers).</li>
  * </ul>
  *
  * <p>The engine keeps its own display text, mirroring what used to be
- * {@code view.getJLabelVisor().getText()}, because several legacy
- * quirks are driven by the displayed text rather than by the numeric
- * accumulator alone (for example, a decimal point typed right after an
- * operator is appended to the previous operand's text instead of
- * starting a fresh "0."). Those quirks are preserved here exactly, not
- * cleaned up, because this task's mandate is behavior parity.</p>
+ * the visor label's text, because several quirks inherited from the
+ * previous controller are driven by the displayed text rather than by
+ * the numeric accumulator alone (for example, a decimal point typed
+ * right after an operator is appended to the previous operand's text
+ * instead of starting a fresh "0."). Those quirks are preserved here
+ * exactly, not cleaned up, so that this engine behaves the same way the
+ * original calculator always did.</p>
  *
  * @author eduardo
  */
@@ -39,18 +40,22 @@ public final class CalculatorEngine
     private String display;
 
     /**
-     * Mirrors a quirk of the real controller: {@code operationActionPerformed}'s
-     * {@code CHANGESIGNAL} case sets {@code this.operation = OperationID.CHANGESIGNAL}
-     * unconditionally (even when the zero guard skips the actual sign flip),
-     * and unlike {@code PERCENTAGE} it never resets {@code operation} back to
-     * {@code IDLE} afterwards. So after any call to {@link #changeSignal()},
-     * the controller's {@code operation} field is stuck on a non-IDLE,
-     * non-arithmetic marker until a real operator or
-     * {@code ACUMULATORCLEAR} is pressed. This flag reproduces that marker
-     * without adding a non-arithmetic value to the public {@link Operation}
-     * enum. While set, {@link #digit(int)} and {@link #dot()} behave as if
-     * an operation were pending (same branch as a real ADD/SUBTRACT/etc.),
-     * and {@link #equals()} stays a no-op, exactly like the controller.
+     * Mirrors a quirk of the previous controller (see the git history at
+     * commit {@code 9bb4a00} for the original code): its sign-change case
+     * sets its operation field to a non-arithmetic marker unconditionally
+     * (even when the zero guard skips the actual sign flip), overwriting
+     * whatever binary operator (add/subtract/multiply/divide) was pending,
+     * and it never resets that field back to idle afterwards. So after any
+     * call to {@link #changeSignal()}, any operator the user had already
+     * selected is discarded: the next {@code =} no longer applies it. This
+     * flag reproduces that marker without adding a non-arithmetic value to
+     * the public {@link Operation} enum: {@link #changeSignal()} also sets
+     * {@link #operation} back to {@code null}, which is what actually makes
+     * {@link #equals()} a no-op afterwards (it only recognizes a pending
+     * ADD/SUBTRACT/MULTIPLY/DIVIDE); this flag is what keeps
+     * {@link #digit(int)} and {@link #dot()} routed through the "operation
+     * pending" branch (same branch a real pending operator would take) even
+     * though {@link #operation} is now {@code null}.
      */
     private boolean signChangeMarker;
 
@@ -70,8 +75,8 @@ public final class CalculatorEngine
     }
 
     /**
-     * Digit button (0-9), equivalent to {@code buttonActionPerformed}
-     * for {@code ButtonID.ZERO}..{@code ButtonID.NINE}.
+     * Digit button (0-9), equivalent to the previous controller's button
+     * handler for the ten digit buttons.
      */
     public CalculatorState digit (int value)
     {
@@ -111,8 +116,8 @@ public final class CalculatorEngine
     }
 
     /**
-     * Decimal point button, equivalent to {@code buttonActionPerformed}
-     * for {@code ButtonID.DOT}.
+     * Decimal point button, equivalent to the previous controller's
+     * button handler for the dot button.
      */
     public CalculatorState dot ()
     {
@@ -146,9 +151,8 @@ public final class CalculatorEngine
     }
 
     /**
-     * Registers a pending binary operation, equivalent to
-     * {@code operationActionPerformed} for
-     * {@code ADD}/{@code SUBTRACT}/{@code MULTIPLY}/{@code DIVIDE}.
+     * Registers a pending binary operation, equivalent to the previous
+     * controller's handler for the add/subtract/multiply/divide buttons.
      */
     public CalculatorState operation (Operation op)
     {
@@ -161,10 +165,12 @@ public final class CalculatorEngine
     }
 
     /**
-     * Applies the pending operation, equivalent to
-     * {@code operationActionPerformed} for {@code OperationID.EQUAL}.
-     * If there is no pending operation, this is a no-op (the screen is
-     * left untouched), matching the current controller.
+     * Applies the pending operation, equivalent to the previous
+     * controller's handler for the equals button. If there is no
+     * pending operation, this is a no-op (the screen is left
+     * untouched) -- which is also what happens right after
+     * {@link #changeSignal()} overwrites the pending operator, see its
+     * Javadoc.
      */
     public CalculatorState equals ()
     {
@@ -207,7 +213,7 @@ public final class CalculatorEngine
     }
 
     /**
-     * Equivalent to {@code OperationID.ACUMULATORCLEAR}: resets the
+     * Equivalent to the previous controller's "clear" button: resets the
      * engine back to its initial state.
      */
     public CalculatorState clear ()
@@ -223,20 +229,29 @@ public final class CalculatorEngine
     }
 
     /**
-     * Equivalent to {@code OperationID.CHANGESIGNAL}: sets the
-     * non-IDLE marker unconditionally (ported from
-     * {@code this.operation = OperationID.CHANGESIGNAL;} at the top of
-     * the controller's case, before the guard) and only flips the sign
-     * if the accumulator is not zero, replicating the
-     * {@code if (this.acumulator != 0)} guard. Just like the real
-     * controller, this marker is never cleared here -- it stays until a
-     * real operator or {@link #clear()} is applied, so the next
-     * {@code digit}/{@code dot} call is routed through the
-     * "operation pending" branch and {@link #equals()} stays a no-op.
+     * Equivalent to the previous controller's "change sign" button: sets
+     * the non-IDLE marker unconditionally (ported from the controller
+     * setting its operation field to a non-arithmetic marker at the top
+     * of its case, before the guard) and only flips the sign if the
+     * accumulator is not zero, replicating the "accumulator not zero"
+     * guard.
+     *
+     * <p>This also overwrites any pending binary operator
+     * ({@link #operation}), exactly like the previous controller
+     * overwrote its own operation field: if the user had already
+     * pressed add/subtract/multiply/divide before pressing this button,
+     * that pending operator is discarded, and the next {@code =} does
+     * nothing with it (see {@link #equals()}). Just like the previous
+     * controller, the {@link #signChangeMarker} itself is never cleared
+     * here -- it stays until a real operator, {@link #clear()}, or
+     * {@link #percentage()} is applied, so the next {@code digit}/
+     * {@code dot} call is routed through the "operation pending"
+     * branch.</p>
      */
     public CalculatorState changeSignal ()
     {
         this.signChangeMarker = true;
+        this.operation = null;
         if (this.acumulator != 0)
         {
             this.acumulator = Double.parseDouble(this.display);
@@ -248,11 +263,11 @@ public final class CalculatorEngine
     }
 
     /**
-     * Equivalent to {@code OperationID.PERCENTAGE}: same zero guard as
-     * {@link #changeSignal()}; divides the accumulator by 100. Unlike
-     * {@code changeSignal()}, the controller resets {@code operation}
-     * back to {@code IDLE} unconditionally at the end of this case, so
-     * the marker is cleared here too.
+     * Equivalent to the previous controller's "percentage" button: same
+     * zero guard as {@link #changeSignal()}; divides the accumulator by
+     * 100. Unlike {@link #changeSignal()}, the previous controller reset
+     * its operation field back to idle unconditionally at the end of
+     * this case, so the marker is cleared here too.
      */
     public CalculatorState percentage ()
     {
@@ -273,7 +288,7 @@ public final class CalculatorEngine
         return new CalculatorState(this.display);
     }
 
-    // --- Arithmetic ported verbatim from CalculatorModel ---
+    // --- Arithmetic ported verbatim from the previous controller's model ---
 
     private static double add (double a, double b)
     {
