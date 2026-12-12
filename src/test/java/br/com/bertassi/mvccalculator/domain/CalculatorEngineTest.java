@@ -158,6 +158,69 @@ public class CalculatorEngineTest
     }
 
     @Test
+    void digitAfterChangeSignalIsAppendedNotDiscarded ()
+    {
+        // Found during review: the real controller's CHANGESIGNAL case
+        // sets this.operation = OperationID.CHANGESIGNAL unconditionally
+        // (unlike PERCENTAGE, it is never reset back to IDLE). So after
+        // changeSignal(), the engine's internal "operation pending" state
+        // must stay true, exactly like the controller, instead of
+        // silently discarding the next digit. Right after digit(7),
+        // append is already true, so the next digit after changeSignal()
+        // is appended to "-7.0", not replaced and not dropped.
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(7);
+        engine.changeSignal();
+        CalculatorState state = engine.digit(3);
+        assertEquals("-7.03", state.display());
+    }
+
+    @Test
+    void digitAfterChangeSignalFollowingAnEqualsReplacesTheDisplay ()
+    {
+        // Same marker, but append was already false (the prior equals()
+        // reset it), so the next digit replaces the screen instead of
+        // appending -- same "operation pending, append=false" branch a
+        // digit right after a real operator would take.
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(1); engine.digit(0);
+        engine.operation(Operation.ADD);
+        engine.digit(5);
+        engine.equals(); // display="15.0", append=false
+        engine.changeSignal(); // display="-15.0", marker set, append still false
+        CalculatorState state = engine.digit(3);
+        assertEquals("3", state.display());
+    }
+
+    @Test
+    void digitAfterChangeSignalOnZeroAccumulatorIsDiscarded ()
+    {
+        // The zero guard skips the sign flip, but this.operation still
+        // flips to the non-IDLE marker (set before the guard in the real
+        // controller). Display stays the literal "0", and the next digit
+        // matches none of buttonActionPerformed's four branches (it needs
+        // display != "0" for the "operation pending" branches), so it is
+        // silently discarded -- a real quirk of the controller, preserved
+        // here rather than fixed.
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.changeSignal();
+        CalculatorState state = engine.digit(9);
+        assertEquals("0", state.display());
+    }
+
+    @Test
+    void equalsAfterChangeSignalIsANoOp ()
+    {
+        // this.operation is now the CHANGESIGNAL marker, which matches
+        // none of the ADD/SUBTRACT/MULTIPLY/DIVIDE checks in equals().
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(7);
+        engine.changeSignal();
+        CalculatorState state = engine.equals();
+        assertEquals("-7.0", state.display());
+    }
+
+    @Test
     void percentageDividesAccumulatorByOneHundredWhenNonZero ()
     {
         CalculatorEngine engine = new CalculatorEngine();

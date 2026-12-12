@@ -38,6 +38,22 @@ public final class CalculatorEngine
     private boolean append;
     private String display;
 
+    /**
+     * Mirrors a quirk of the real controller: {@code operationActionPerformed}'s
+     * {@code CHANGESIGNAL} case sets {@code this.operation = OperationID.CHANGESIGNAL}
+     * unconditionally (even when the zero guard skips the actual sign flip),
+     * and unlike {@code PERCENTAGE} it never resets {@code operation} back to
+     * {@code IDLE} afterwards. So after any call to {@link #changeSignal()},
+     * the controller's {@code operation} field is stuck on a non-IDLE,
+     * non-arithmetic marker until a real operator or
+     * {@code ACUMULATORCLEAR} is pressed. This flag reproduces that marker
+     * without adding a non-arithmetic value to the public {@link Operation}
+     * enum. While set, {@link #digit(int)} and {@link #dot()} behave as if
+     * an operation were pending (same branch as a real ADD/SUBTRACT/etc.),
+     * and {@link #equals()} stays a no-op, exactly like the controller.
+     */
+    private boolean signChangeMarker;
+
     public CalculatorEngine ()
     {
         this.acumulator = 0;
@@ -45,6 +61,12 @@ public final class CalculatorEngine
         this.operation = null;
         this.append = false;
         this.display = "0";
+        this.signChangeMarker = false;
+    }
+
+    private boolean isOperationPending ()
+    {
+        return this.operation != null || this.signChangeMarker;
     }
 
     /**
@@ -55,13 +77,13 @@ public final class CalculatorEngine
     {
         String digitText = String.valueOf(value);
 
-        if (this.display.equals("0") && !this.append && this.operation == null)
+        if (this.display.equals("0") && !this.append && !this.isOperationPending())
         {
             this.append = true;
             this.display = digitText;
             this.acumulator = Double.parseDouble(digitText);
         }
-        else if (!this.display.equals("0") && this.append && this.operation == null)
+        else if (!this.display.equals("0") && this.append && !this.isOperationPending())
         {
             if (this.display.length() < MAX_DISPLAY_LENGTH)
             {
@@ -70,13 +92,13 @@ public final class CalculatorEngine
             }
         }
 
-        if (!this.display.equals("0") && !this.append && this.operation != null)
+        if (!this.display.equals("0") && !this.append && this.isOperationPending())
         {
             this.append = true;
             this.display = digitText;
             this.acumulator = Double.parseDouble(digitText);
         }
-        else if (!this.display.equals("0") && this.append && this.operation != null)
+        else if (!this.display.equals("0") && this.append && this.isOperationPending())
         {
             if (this.display.length() < MAX_DISPLAY_LENGTH)
             {
@@ -94,12 +116,12 @@ public final class CalculatorEngine
      */
     public CalculatorState dot ()
     {
-        if (this.display.equals("0") && !this.append && this.operation == null)
+        if (this.display.equals("0") && !this.append && !this.isOperationPending())
         {
             this.append = true;
             this.display = this.display + ".";
         }
-        else if (!this.display.equals("0") && this.append && this.operation == null)
+        else if (!this.display.equals("0") && this.append && !this.isOperationPending())
         {
             if (this.display.length() < MAX_DISPLAY_LENGTH && !this.display.contains("."))
             {
@@ -107,12 +129,12 @@ public final class CalculatorEngine
             }
         }
 
-        if (!this.display.equals("0") && !this.append && this.operation != null)
+        if (!this.display.equals("0") && !this.append && this.isOperationPending())
         {
             this.append = true;
             this.display = this.display + ".";
         }
-        else if (!this.display.equals("0") && this.append && this.operation != null)
+        else if (!this.display.equals("0") && this.append && this.isOperationPending())
         {
             if (this.display.length() < MAX_DISPLAY_LENGTH && !this.display.contains("."))
             {
@@ -131,6 +153,7 @@ public final class CalculatorEngine
     public CalculatorState operation (Operation op)
     {
         this.operation = op;
+        this.signChangeMarker = false;
         this.append = false;
         this.register = this.acumulator;
 
@@ -190,6 +213,7 @@ public final class CalculatorEngine
     public CalculatorState clear ()
     {
         this.operation = null;
+        this.signChangeMarker = false;
         this.acumulator = 0;
         this.register = 0;
         this.append = false;
@@ -199,13 +223,20 @@ public final class CalculatorEngine
     }
 
     /**
-     * Equivalent to {@code OperationID.CHANGESIGNAL}: only flips the
-     * sign if the accumulator is not zero, replicating the
-     * {@code if (this.acumulator != 0)} guard in the current
-     * controller.
+     * Equivalent to {@code OperationID.CHANGESIGNAL}: sets the
+     * non-IDLE marker unconditionally (ported from
+     * {@code this.operation = OperationID.CHANGESIGNAL;} at the top of
+     * the controller's case, before the guard) and only flips the sign
+     * if the accumulator is not zero, replicating the
+     * {@code if (this.acumulator != 0)} guard. Just like the real
+     * controller, this marker is never cleared here -- it stays until a
+     * real operator or {@link #clear()} is applied, so the next
+     * {@code digit}/{@code dot} call is routed through the
+     * "operation pending" branch and {@link #equals()} stays a no-op.
      */
     public CalculatorState changeSignal ()
     {
+        this.signChangeMarker = true;
         if (this.acumulator != 0)
         {
             this.acumulator = Double.parseDouble(this.display);
@@ -218,7 +249,10 @@ public final class CalculatorEngine
 
     /**
      * Equivalent to {@code OperationID.PERCENTAGE}: same zero guard as
-     * {@link #changeSignal()}; divides the accumulator by 100.
+     * {@link #changeSignal()}; divides the accumulator by 100. Unlike
+     * {@code changeSignal()}, the controller resets {@code operation}
+     * back to {@code IDLE} unconditionally at the end of this case, so
+     * the marker is cleared here too.
      */
     public CalculatorState percentage ()
     {
@@ -229,6 +263,7 @@ public final class CalculatorEngine
             this.display = String.valueOf(this.acumulator);
         }
         this.operation = null;
+        this.signChangeMarker = false;
 
         return this.snapshot();
     }
