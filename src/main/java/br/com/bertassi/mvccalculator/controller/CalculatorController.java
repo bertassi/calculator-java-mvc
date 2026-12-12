@@ -11,6 +11,8 @@ import br.com.bertassi.mvccalculator.domain.CalculatorState;
 import br.com.bertassi.mvccalculator.domain.Operation;
 import java.awt.event.ActionListener;
 import java.awt.event.ActionEvent;
+import java.util.Map;
+import javax.swing.JButton;
 
 /**
  * Thin coordination layer between the Swing view ({@link NewCalculatorGUI})
@@ -37,95 +39,27 @@ public class CalculatorController
     // <editor-fold defaultstate="collapsed" desc="Listeners">
     private void initiateListeners ()
     {
-        this.view.getJButtonZero().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(0));
-            }
-        });
+        Map<JButton, Integer> digitButtons = Map.of(
+                this.view.getJButtonZero(), 0,
+                this.view.getJButtonOne(), 1,
+                this.view.getJButtonTwo(), 2,
+                this.view.getJButtonThree(), 3,
+                this.view.getJButtonFour(), 4,
+                this.view.getJButtonFive(), 5,
+                this.view.getJButtonSix(), 6,
+                this.view.getJButtonSeven(), 7,
+                this.view.getJButtonEight(), 8,
+                this.view.getJButtonNine(), 9
+        );
 
-        this.view.getJButtonOne().addActionListener(new ActionListener()
+        digitButtons.forEach((button, digit) -> button.addActionListener(new ActionListener()
         {
             @Override
             public void actionPerformed (ActionEvent evt)
             {
-                render(engine.digit(1));
+                render(engine.digit(digit));
             }
-        });
-
-        this.view.getJButtonTwo().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(2));
-            }
-        });
-
-        this.view.getJButtonThree().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(3));
-            }
-        });
-
-        this.view.getJButtonFour().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(4));
-            }
-        });
-
-        this.view.getJButtonFive().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(5));
-            }
-        });
-
-        this.view.getJButtonSix().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(6));
-            }
-        });
-
-        this.view.getJButtonSeven().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(7));
-            }
-        });
-
-        this.view.getJButtonEight().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(8));
-            }
-        });
-
-        this.view.getJButtonNine().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(9));
-            }
-        });
+        }));
 
         this.view.getJButtonComma().addActionListener(new ActionListener()
         {
