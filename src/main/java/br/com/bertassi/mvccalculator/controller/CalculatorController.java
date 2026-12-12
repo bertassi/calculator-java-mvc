@@ -10,7 +10,7 @@ import java.awt.event.ActionListener;
 import br.com.bertassi.mvccalculator.model.CalculatorModel;
 import br.com.bertassi.mvccalculator.model.ButtonID;
 import br.com.bertassi.mvccalculator.model.OperationID;
-import br.com.bertassi.mvccalculator.model.exceptions.DivideByZeroException;
+import br.com.bertassi.mvccalculator.domain.DivideByZeroException;
 import java.awt.event.ActionEvent;
 
 /**

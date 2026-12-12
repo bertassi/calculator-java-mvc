@@ -1,4 +1,4 @@
-package br.com.bertassi.mvccalculator.model.exceptions;
+package br.com.bertassi.mvccalculator.domain;
 
 public class DivideByZeroException extends ArithmeticException {
     

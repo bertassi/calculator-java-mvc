@@ -6,7 +6,7 @@
 package br.com.bertassi.mvccalculator.test;
 
 import br.com.bertassi.mvccalculator.model.CalculatorModel;
-import br.com.bertassi.mvccalculator.model.exceptions.DivideByZeroException;
+import br.com.bertassi.mvccalculator.domain.DivideByZeroException;
 
 /**
  *
