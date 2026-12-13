@@ -1,8 +1,3 @@
-/*
- *  Swing Calculator
- *  Developed by Bertassi
- *  Copyright 2018 All Rights Reserved
- */
 package br.com.bertassi.mvccalculator.domain;
 
 /**
@@ -13,19 +8,21 @@ package br.com.bertassi.mvccalculator.domain;
  * <ul>
  *   <li>the arithmetic ({@code add}, {@code subtract}, {@code multiply},
  *       {@code divide}, {@code percentage}, {@code changeSignal});</li>
- *   <li>the state machine ({@code acumulator}, {@code register},
+ *   <li>the state machine ({@code accumulator}, {@code register},
  *       {@code operation}, {@code append}, and the digit/operator
  *       dispatch that used to live in the view's button handlers).</li>
  * </ul>
  *
  * <p>The engine keeps its own display text, mirroring what used to be
- * the visor label's text, because several quirks inherited from the
+ * the display label's text, because several quirks inherited from the
  * previous controller are driven by the displayed text rather than by
- * the numeric accumulator alone (for example, a decimal point typed
- * right after an operator is appended to the previous operand's text
- * instead of starting a fresh "0."). Those quirks are preserved here
- * exactly, not cleaned up, so that this engine behaves the same way the
- * original calculator always did.</p>
+ * the numeric accumulator alone. Those quirks are preserved here, so
+ * that this engine behaves the way the original calculator did, except
+ * for two keys. The decimal point: a point typed right after an operator
+ * or a result now starts a fresh "0." instead of being glued to the
+ * previous number, which used to crash on the next digit. The percentage:
+ * it now follows common calculators inside an operation (see
+ * {@link #percentage()}) instead of dropping the pending operation.</p>
  *
  * @author eduardo
  */
@@ -33,7 +30,7 @@ public final class CalculatorEngine
 {
     private static final int MAX_DISPLAY_LENGTH = 18;
 
-    private double acumulator;
+    private double accumulator;
     private double register;
     private Operation operation;
     private boolean append;
@@ -61,7 +58,7 @@ public final class CalculatorEngine
 
     public CalculatorEngine ()
     {
-        this.acumulator = 0;
+        this.accumulator = 0;
         this.register = 0;
         this.operation = null;
         this.append = false;
@@ -86,14 +83,14 @@ public final class CalculatorEngine
         {
             this.append = true;
             this.display = digitText;
-            this.acumulator = Double.parseDouble(digitText);
+            this.accumulator = Double.parseDouble(digitText);
         }
         else if (!this.display.equals("0") && this.append && !this.isOperationPending())
         {
             if (this.display.length() < MAX_DISPLAY_LENGTH)
             {
                 this.display = this.display + digitText;
-                this.acumulator = Double.parseDouble(this.display);
+                this.accumulator = Double.parseDouble(this.display);
             }
         }
 
@@ -101,14 +98,14 @@ public final class CalculatorEngine
         {
             this.append = true;
             this.display = digitText;
-            this.acumulator = Double.parseDouble(digitText);
+            this.accumulator = Double.parseDouble(digitText);
         }
         else if (!this.display.equals("0") && this.append && this.isOperationPending())
         {
             if (this.display.length() < MAX_DISPLAY_LENGTH)
             {
                 this.display = this.display + digitText;
-                this.acumulator = Double.parseDouble(this.display);
+                this.accumulator = Double.parseDouble(this.display);
             }
         }
 
@@ -116,35 +113,21 @@ public final class CalculatorEngine
     }
 
     /**
-     * Decimal point button, equivalent to the previous controller's
-     * button handler for the dot button.
+     * Decimal point button. When no number is being typed (start, after an
+     * operator or after a result), it starts a new number "0."; otherwise
+     * it adds the point to the number being typed, at most once.
      */
     public CalculatorState dot ()
     {
-        if (this.display.equals("0") && !this.append && !this.isOperationPending())
+        if (!this.append)
         {
             this.append = true;
+            this.display = "0.";
+            this.accumulator = 0;
+        }
+        else if (this.display.length() < MAX_DISPLAY_LENGTH && !this.display.contains("."))
+        {
             this.display = this.display + ".";
-        }
-        else if (!this.display.equals("0") && this.append && !this.isOperationPending())
-        {
-            if (this.display.length() < MAX_DISPLAY_LENGTH && !this.display.contains("."))
-            {
-                this.display = this.display + ".";
-            }
-        }
-
-        if (!this.display.equals("0") && !this.append && this.isOperationPending())
-        {
-            this.append = true;
-            this.display = this.display + ".";
-        }
-        else if (!this.display.equals("0") && this.append && this.isOperationPending())
-        {
-            if (this.display.length() < MAX_DISPLAY_LENGTH && !this.display.contains("."))
-            {
-                this.display = this.display + ".";
-            }
         }
 
         return this.snapshot();
@@ -159,7 +142,7 @@ public final class CalculatorEngine
         this.operation = op;
         this.signChangeMarker = false;
         this.append = false;
-        this.register = this.acumulator;
+        this.register = this.accumulator;
 
         return this.snapshot();
     }
@@ -176,32 +159,32 @@ public final class CalculatorEngine
     {
         if (this.operation == Operation.ADD)
         {
-            this.acumulator = add(this.register, this.acumulator);
-            this.display = String.valueOf(this.acumulator);
+            this.accumulator = add(this.register, this.accumulator);
+            this.display = String.valueOf(this.accumulator);
             this.append = false;
         }
         if (this.operation == Operation.SUBTRACT)
         {
-            this.acumulator = subtract(this.register, this.acumulator);
-            this.display = String.valueOf(this.acumulator);
+            this.accumulator = subtract(this.register, this.accumulator);
+            this.display = String.valueOf(this.accumulator);
             this.append = false;
         }
         if (this.operation == Operation.MULTIPLY)
         {
-            this.acumulator = multiply(this.register, this.acumulator);
-            this.display = String.valueOf(this.acumulator);
+            this.accumulator = multiply(this.register, this.accumulator);
+            this.display = String.valueOf(this.accumulator);
             this.append = false;
         }
         if (this.operation == Operation.DIVIDE)
         {
             try
             {
-                this.acumulator = divide(this.register, this.acumulator);
-                this.display = String.valueOf(this.acumulator);
+                this.accumulator = divide(this.register, this.accumulator);
+                this.display = String.valueOf(this.accumulator);
             }
             catch (DivideByZeroException ex)
             {
-                this.acumulator = 0;
+                this.accumulator = 0;
                 this.register = 0;
                 this.operation = null;
                 this.display = "Error";
@@ -220,7 +203,7 @@ public final class CalculatorEngine
     {
         this.operation = null;
         this.signChangeMarker = false;
-        this.acumulator = 0;
+        this.accumulator = 0;
         this.register = 0;
         this.append = false;
         this.display = "0";
@@ -252,34 +235,53 @@ public final class CalculatorEngine
     {
         this.signChangeMarker = true;
         this.operation = null;
-        if (this.acumulator != 0)
+        if (this.accumulator != 0)
         {
-            this.acumulator = Double.parseDouble(this.display);
-            this.acumulator = changeSignal(this.acumulator);
-            this.display = String.valueOf(this.acumulator);
+            this.accumulator = Double.parseDouble(this.display);
+            this.accumulator = changeSignal(this.accumulator);
+            this.display = String.valueOf(this.accumulator);
         }
 
         return this.snapshot();
     }
 
     /**
-     * Equivalent to the previous controller's "percentage" button: same
-     * zero guard as {@link #changeSignal()}; divides the accumulator by
-     * 100. Unlike {@link #changeSignal()}, the previous controller reset
-     * its operation field back to idle unconditionally at the end of
-     * this case, so the marker is cleared here too.
+     * Percentage button, following common calculators. With a pending add
+     * or subtract, the number typed becomes that percent of the first
+     * number ({@code 200 + 10 %} shows 20, then {@code =} gives 220). With
+     * a pending multiply or divide, it is divided by 100 ({@code 200 * 10 %}
+     * shows 0.1, then {@code =} gives 20). The pending operation is kept
+     * for {@code =}, and the next digit starts a new number. Without a
+     * pending operation, the number is divided by 100, with the same zero
+     * guard as {@link #changeSignal()}.
      */
     public CalculatorState percentage ()
     {
-        if (this.acumulator != 0)
-        {
-            this.acumulator = Double.parseDouble(this.display);
-            this.acumulator = percentage(this.acumulator);
-            this.display = String.valueOf(this.acumulator);
-        }
-        this.operation = null;
         this.signChangeMarker = false;
 
+        if (this.operation != null)
+        {
+            double typed = Double.parseDouble(this.display);
+            boolean ofFirstNumber = this.operation == Operation.ADD || this.operation == Operation.SUBTRACT;
+            this.accumulator = ofFirstNumber ? this.register * percentage(typed) : percentage(typed);
+            this.display = String.valueOf(this.accumulator);
+            this.append = false;
+        }
+        else if (this.accumulator != 0)
+        {
+            this.accumulator = Double.parseDouble(this.display);
+            this.accumulator = percentage(this.accumulator);
+            this.display = String.valueOf(this.accumulator);
+        }
+
+        return this.snapshot();
+    }
+
+    /**
+     * Current state, without pressing any key.
+     */
+    public CalculatorState state ()
+    {
         return this.snapshot();
     }
 

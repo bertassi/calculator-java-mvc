@@ -1,150 +1,41 @@
-/*
- *  Swing Calculator
- *  Developed by Bertassi
- *  Copyright 2018 All Rights Reserved
- */
 package br.com.bertassi.mvccalculator.controller;
 
-import br.com.bertassi.mvccalculator.gui.NewCalculatorGUI;
 import br.com.bertassi.mvccalculator.domain.CalculatorEngine;
 import br.com.bertassi.mvccalculator.domain.CalculatorState;
-import br.com.bertassi.mvccalculator.domain.Operation;
-import java.awt.event.ActionListener;
-import java.awt.event.ActionEvent;
-import java.util.Map;
-import javax.swing.JButton;
+import br.com.bertassi.mvccalculator.view.CalculatorView;
 
 /**
- * Thin coordination layer between the Swing view ({@link NewCalculatorGUI})
- * and the pure domain state machine ({@link CalculatorEngine}). The
- * controller no longer keeps any calculator state of its own: every button
- * press is translated into a single call on the engine, and the returned
- * {@link CalculatorState} is rendered onto the view's display label.
+ * Thin coordination layer between a {@link CalculatorView} and the pure
+ * domain state machine ({@link CalculatorEngine}). Every key press the
+ * view reports becomes a single call on the engine, and the returned
+ * {@link CalculatorState} is handed back to the view to render. The
+ * controller knows no UI toolkit, so it can be tested with a fake view.
  *
  * @author eduardo
  */
 public class CalculatorController
 {
     private final CalculatorEngine engine;
-    private final NewCalculatorGUI view;
+    private final CalculatorView view;
 
-    public CalculatorController (CalculatorEngine calculatorEngine, NewCalculatorGUI calculatorView)
+    public CalculatorController (CalculatorEngine calculatorEngine, CalculatorView calculatorView)
     {
         this.engine = calculatorEngine;
         this.view = calculatorView;
-        this.initiateListeners();
-        this.view.setJLabelVisor("0");
+
+        this.view.onDigit(digit -> this.render(this.engine.digit(digit)));
+        this.view.onDot(() -> this.render(this.engine.dot()));
+        this.view.onOperation(operation -> this.render(this.engine.operation(operation)));
+        this.view.onEquals(() -> this.render(this.engine.equals()));
+        this.view.onClear(() -> this.render(this.engine.clear()));
+        this.view.onChangeSignal(() -> this.render(this.engine.changeSignal()));
+        this.view.onPercentage(() -> this.render(this.engine.percentage()));
+
+        this.render(this.engine.state());
     }
-
-    // <editor-fold defaultstate="collapsed" desc="Listeners">
-    private void initiateListeners ()
-    {
-        Map<JButton, Integer> digitButtons = Map.of(
-                this.view.getJButtonZero(), 0,
-                this.view.getJButtonOne(), 1,
-                this.view.getJButtonTwo(), 2,
-                this.view.getJButtonThree(), 3,
-                this.view.getJButtonFour(), 4,
-                this.view.getJButtonFive(), 5,
-                this.view.getJButtonSix(), 6,
-                this.view.getJButtonSeven(), 7,
-                this.view.getJButtonEight(), 8,
-                this.view.getJButtonNine(), 9
-        );
-
-        digitButtons.forEach((button, digit) -> button.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.digit(digit));
-            }
-        }));
-
-        this.view.getJButtonComma().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.dot());
-            }
-        });
-
-        this.view.getJButtonSum().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.operation(Operation.ADD));
-            }
-        });
-
-        this.view.getJButtonSubtraction().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.operation(Operation.SUBTRACT));
-            }
-        });
-
-        this.view.getJButtonMultiplication().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.operation(Operation.MULTIPLY));
-            }
-        });
-
-        this.view.getJButtonDivision().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.operation(Operation.DIVIDE));
-            }
-        });
-
-        this.view.getJButtonEqual().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.equals());
-            }
-        });
-
-        this.view.getJButtonAcumulatorClear().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.clear());
-            }
-        });
-
-        this.view.getJButtonChangeSignal().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.changeSignal());
-            }
-        });
-
-        this.view.getJButtonPercentage().addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed (ActionEvent evt)
-            {
-                render(engine.percentage());
-            }
-        });
-    }// </editor-fold>
 
     private void render (CalculatorState state)
     {
-        this.view.setJLabelVisor(state.display());
+        this.view.render(state);
     }
 }

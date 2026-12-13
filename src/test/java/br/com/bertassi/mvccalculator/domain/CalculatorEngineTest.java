@@ -1,8 +1,3 @@
-/*
- *  Swing Calculator
- *  Developed by Bertassi
- *  Copyright 2018 All Rights Reserved
- */
 package br.com.bertassi.mvccalculator.domain;
 
 import org.junit.jupiter.api.Test;
@@ -128,6 +123,30 @@ public class CalculatorEngineTest
         engine.digit(2); engine.dot(); engine.digit(5);
         CalculatorState state = engine.equals();
         assertEquals("4.0", state.display());
+    }
+
+    @Test
+    void dotAfterResultStartsANewNumber ()
+    {
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(1); engine.digit(0);
+        engine.operation(Operation.ADD);
+        engine.digit(5);
+        engine.equals();
+        assertEquals("0.", engine.dot().display());
+        assertEquals("0.3", engine.digit(3).display());
+    }
+
+    @Test
+    void dotRightAfterOperatorStartsTheSecondOperand ()
+    {
+        // 10 + .5 = 10.5
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(1); engine.digit(0);
+        engine.operation(Operation.ADD);
+        assertEquals("0.", engine.dot().display());
+        engine.digit(5);
+        assertEquals("10.5", engine.equals().display());
     }
 
     @Test
@@ -265,6 +284,57 @@ public class CalculatorEngineTest
         engine.changeSignal(); // display="-15.0"
         CalculatorState state = engine.equals();
         assertEquals("-15.0", state.display());
+    }
+
+    private static CalculatorEngine twoHundred (Operation op)
+    {
+        CalculatorEngine engine = new CalculatorEngine();
+        engine.digit(2); engine.digit(0); engine.digit(0);
+        engine.operation(op);
+        engine.digit(1); engine.digit(0);
+        return engine;
+    }
+
+    @Test
+    void percentageOfAdditionIsAPercentOfTheFirstNumber ()
+    {
+        // 200 + 10 % = 220, like common calculators
+        CalculatorEngine engine = twoHundred(Operation.ADD);
+        assertEquals("20.0", engine.percentage().display());
+        assertEquals("220.0", engine.equals().display());
+    }
+
+    @Test
+    void percentageOfSubtractionIsAPercentOfTheFirstNumber ()
+    {
+        CalculatorEngine engine = twoHundred(Operation.SUBTRACT);
+        assertEquals("20.0", engine.percentage().display());
+        assertEquals("180.0", engine.equals().display());
+    }
+
+    @Test
+    void percentageOfMultiplicationDividesTheSecondNumberByOneHundred ()
+    {
+        CalculatorEngine engine = twoHundred(Operation.MULTIPLY);
+        assertEquals("0.1", engine.percentage().display());
+        assertEquals("20.0", engine.equals().display());
+    }
+
+    @Test
+    void percentageOfDivisionDividesTheSecondNumberByOneHundred ()
+    {
+        CalculatorEngine engine = twoHundred(Operation.DIVIDE);
+        assertEquals("0.1", engine.percentage().display());
+        assertEquals("2000.0", engine.equals().display());
+    }
+
+    @Test
+    void digitAfterPercentageStartsANewNumber ()
+    {
+        CalculatorEngine engine = twoHundred(Operation.ADD);
+        engine.percentage();
+        assertEquals("5", engine.digit(5).display());
+        assertEquals("205.0", engine.equals().display());
     }
 
     @Test

@@ -1,8 +1,3 @@
-/*
- *  Swing Calculator
- *  Developed by Bertassi
- *  Copyright 2018 All Rights Reserved
- */
 package br.com.bertassi.mvccalculator.domain;
 
 /**

@@ -204,6 +204,8 @@ Isso tambem ajuda o Codex: a ferramenta consegue rodar testes, localizar pontos 
 
 ## Alternativa: migrar UI para JavaFX
 
+> Descartada em 2026-12-13: o projeto continua em Swing e não haverá migração para JavaFX. A seção abaixo fica como registro da proposta original.
+
 JavaFX e uma boa opcao se o objetivo incluir modernizar a interface, acessibilidade, CSS e empacotamento visual. O proprio OpenJFX documenta uso com Maven e VS Code.
 
 Arquitetura nesse caso:
@@ -225,7 +227,7 @@ Minha recomendacao: nao fazer JavaFX na primeira etapa. Primeiro estabilizar reg
 
 ## Sequência a confirmar
 
-A proposta original começava por Maven e reorganização das fontes antes de JUnit e extração do engine, e retirava Ant/NetBeans somente após validar o novo fluxo. O TODO original recomendava começar pela validação Ant, testes e correções antes de migrar para Maven. A ordem permanece a confirmar em [A conferir](../control/STATUS.md#a-conferir); as tarefas são mantidas apenas no STATUS.
+A proposta original começava por Maven e reorganização das fontes antes de JUnit e extração do engine, e retirava Ant/NetBeans somente após validar o novo fluxo. O TODO original recomendava começar pela validação Ant, testes e correções antes de migrar para Maven. A ordem foi decidida em 2026-12-12: Maven primeiro (registro em `control/STATUS.md` no commit `511c373`); as tarefas são acompanhadas no STATUS.
 
 Os critérios abaixo descrevem o alvo futuro, não uma verificação já concluída.
 

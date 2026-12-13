@@ -1,12 +1,12 @@
 package br.com.bertassi.mvccalculator.domain;
 
 public class DivideByZeroException extends ArithmeticException {
-    
+
     /**
      * Creates a new instance of <code>DivideByZeroExecption</code> without detail message.
      */
-    public DivideByZeroException() {}    
-    
+    public DivideByZeroException() {}
+
     /**
      * Constructs an instance of <code>DivideByZeroExecption</code> with the specified detail message.
      * @param msg the detail message.
