@@ -10,6 +10,8 @@ import javax.swing.JPanel;
 import javax.swing.LayoutStyle;
 
 /**
+ * The "About" panel: the Duke mascot on the left, and the name, author and
+ * license on the right.
  *
  * @author eduardo
  */
@@ -21,6 +23,7 @@ public class AboutGUI extends JPanel
         initComponents();
     }
 
+    /** Creates the labels and arranges them on the panel. */
     private void initComponents ()
     {
         jLabel1 = new JLabel();
@@ -46,6 +49,9 @@ public class AboutGUI extends JPanel
         jLabel4.setBackground(new Color(255, 255, 255));
         jLabel4.setText("Copyright 2018 Bertassi · GPLv3");
 
+        // GroupLayout places the image in a column on the left and stacks the
+        // three texts in a column on the right. The numbers are spacing, in
+        // pixels.
         GroupLayout layout = new GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(

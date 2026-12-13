@@ -1,16 +1,16 @@
 # O padrão MVC, aplicado a este código
 
-Este projeto existe como exercício do padrão Model-View-Controller (MVC). O panorama de onde o MVC se encaixa entre os design patterns mais conhecidos está em [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md). Esta página detalha o padrão em si e mostra, com classes reais deste repositório, onde cada papel vive — e onde o projeto, apesar do nome, não aplicou o padrão por um bom tempo.
+Este projeto existe para praticar o padrão Model-View-Controller (MVC). Esta página explica o padrão com as classes reais do repositório e mostra também onde o projeto, apesar do nome, passou muito tempo sem aplicá-lo. Para ver onde o MVC se encaixa entre os outros padrões de projeto, o ponto de partida é [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md).
 
 ## Por que separar Model, View e Controller
 
-A motivação do MVC é isolar três preocupações que tendem a se misturar em código de interface:
+Em programas com tela, três assuntos costumam se misturar. O MVC dá a cada um seu lugar:
 
-- **Model** — o estado e a regra de negócio. Não sabe nada sobre botões, janelas ou cliques.
-- **View** — a apresentação. Não sabe calcular nada; só mostra o que o Model diz e informa que houve uma interação.
-- **Controller** — a ponte. Recebe o evento da View, decide o que fazer com o Model, e manda a View se atualizar.
+- **Model:** os dados e as regras. Na calculadora, os números guardados e as contas. Não sabe que existem botões ou janelas.
+- **View:** a tela. Mostra o que recebe e avisa quando alguém clica. Não sabe fazer conta.
+- **Controller:** o meio de campo. Recebe o aviso da tela, pede ao Model o que fazer e manda a tela mostrar o resultado.
 
-Essa separação paga dividendos concretos: o Model pode ser testado sem abrir uma janela, a View pode ser trocada (Swing por JavaFX, por exemplo) sem tocar na regra de negócio, e um bug de cálculo não se esconde atrás de código de desenho de tela.
+Com essa separação, as contas podem ser testadas sem abrir janela, a tela pode ser trocada (de Swing para JavaFX, por exemplo) sem mexer nas contas, e um erro de cálculo não fica escondido no meio do código que desenha botões.
 
 ## Os três papéis, neste projeto
 
@@ -36,21 +36,29 @@ flowchart TD
     CTRL -- "view.render(state)" --> GUI
 ```
 
-Em código, uma tecla digitada percorre exatamente esse caminho. Ao ser criado, o `CalculatorController` (Controller) se inscreve nos avisos da View para ser chamado quando uma operação for apertada. O botão `+` da `CalculatorWindow` (View) então avisa `Operation.ADD`. O Controller chama `engine.operation(Operation.ADD)` no `CalculatorEngine` (Model), recebe de volta um `CalculatorState` com o novo texto do visor e o entrega à View com `view.render(state)`. Código em [CalculatorController.java](../src/main/java/br/com/bertassi/mvccalculator/controller/CalculatorController.java).
+Um exemplo concreto: o clique no botão `+`.
 
-O Controller conhece só o contrato [CalculatorView.java](../src/main/java/br/com/bertassi/mvccalculator/view/CalculatorView.java), que não menciona Swing. É a `CalculatorWindow` que sabe quais `JButton` correspondem a cada aviso. Por isso o Controller pode ser testado com uma tela falsa, sem abrir janela, em [CalculatorControllerTest.java](../src/test/java/br/com/bertassi/mvccalculator/controller/CalculatorControllerTest.java).
+1. Ao ser criado, o `CalculatorController` pede à tela para ser avisado sempre que uma operação for apertada.
+2. O clique no `+` faz a `CalculatorWindow` avisar `Operation.ADD`.
+3. O Controller chama `engine.operation(Operation.ADD)` no `CalculatorEngine`.
+4. O `CalculatorEngine` devolve um `CalculatorState`, com o texto que o visor deve mostrar.
+5. O Controller entrega esse estado à tela com `view.render(state)`.
 
-## Os três padrões do GoF por trás do MVC
+O código está em [CalculatorController.java](../src/main/java/br/com/bertassi/mvccalculator/controller/CalculatorController.java).
 
-Como [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md) descreve, o GoF enxerga o MVC como combinação de três padrões do catálogo. Vale olhar cada um à luz deste projeto especificamente — porque nem todos aparecem aqui da forma "livro-texto":
+O Controller não conhece a janela Swing, só o contrato [CalculatorView.java](../src/main/java/br/com/bertassi/mvccalculator/view/CalculatorView.java), que não menciona Swing. Quem sabe qual `JButton` corresponde a cada aviso é a `CalculatorWindow`. Por isso o Controller pode ser testado com uma tela falsa, sem abrir janela, em [CalculatorControllerTest.java](../src/test/java/br/com/bertassi/mvccalculator/controller/CalculatorControllerTest.java).
 
-- **Observer.** Na formulação clássica, o Model notifica automaticamente as Views interessadas quando seu estado muda, sem conhecê-las diretamente (um `Subject` com `attach`/`notify`). **Neste projeto isso não está implementado.** O `CalculatorEngine` não notifica nada; é o `CalculatorController` quem pergunta o resultado de cada chamada e empurra o texto manualmente para a View (`render`, acima). O efeito observado por quem usa a calculadora é parecido — o visor atualiza sozinho a cada clique —, mas o mecanismo é invocação direta e síncrona do Controller sobre a View, não um Model que avisa seus observadores. Introduzir um Observer de verdade aqui seria fazer o `CalculatorEngine` expor um jeito de registrar ouvintes e chamá-los quando o estado muda, para que a View (ou qualquer outra interessada) reaja sem depender do Controller buscar e empurrar o valor a cada clique. Curiosamente, a ideia do Observer aparece no sentido oposto: o Controller se inscreve nos avisos da View (`onDigit`, `onOperation` etc.) e a View o notifica a cada tecla, sem saber quem está ouvindo.
-- **Composite.** A View é composta por componentes Swing aninhados — painéis que contêm botões, rótulos e outros painéis, todos tratados de forma uniforme pela API do Swing (`Container`/`Component`). Isso aparece em [CalculatorWindow.java](../src/main/java/br/com/bertassi/mvccalculator/gui/CalculatorWindow.java), mas é uma composição herdada do próprio framework Swing (que já é Composite por dentro), não algo que este projeto implementou por conta própria.
-- **Strategy.** A ideia é a View delegar a resposta à interação do usuário a um Controller intercambiável — trocar o Controller muda o comportamento sem tocar na View. Aqui, quem é intercambiável de fato é o outro lado: o `CalculatorController` depende só do contrato `CalculatorView`, então qualquer tela que o implemente serve. Os testes do Controller usam uma tela falsa no lugar da `CalculatorWindow`, o que mostra a troca funcionando na prática. A troca do próprio Controller continua possível em tese, mas o projeto nunca precisou de um segundo Controller.
+## Os três padrões por trás do MVC
 
-## O erro didático: o nome prometia, o código não entregava
+O livro que catalogou os padrões de projeto (o do "GoF", apresentado em [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md)) descreve o MVC como a soma de três padrões menores. Nem todos aparecem aqui do jeito que o livro conta:
 
-O pacote se chama `mvccalculator` desde o primeiro commit deste repositório (`874e2f5`, 26/11/2026) — mas, até a migração de 12/12/2026, o `CalculatorController` concentrava as três responsabilidades ao mesmo tempo: guardava o estado da calculadora (acumulador, registrador, operação pendente), continha a regra aritmética e manipulava diretamente os componentes Swing (`JButton`, `JLabel`). Não havia Model separado — a "máquina de estados" vivia dentro do Controller.
+- **Observer.** No MVC clássico, o Model avisa sozinho todas as telas interessadas quando muda, sem saber quem elas são. **Este projeto não faz isso, de propósito.** Aqui o `CalculatorEngine` não avisa ninguém: o Controller chama o Model, recebe o estado novo como resposta e entrega para a tela. Para quem usa, dá no mesmo, porque o visor muda a cada clique. A escolha é pela simplicidade. Com uma tela só, o Controller já tem tudo em mãos, e um sistema de avisos seria código a mais sem ganho nenhum. O Observer passa a compensar quando várias telas precisam reagir à mesma mudança, e montar esse cenário é o [primeiro desafio](CHALLENGES.md#1-avisos-automáticos-do-model). Curiosamente, a ideia aparece no sentido contrário: o Controller se inscreve nos avisos da tela (`onDigit`, `onOperation` e os demais), e a tela avisa a cada tecla sem saber quem está ouvindo.
+- **Composite.** A tela é feita de peças encaixadas umas nas outras: painéis que contêm botões, rótulos e outros painéis, todos tratados do mesmo jeito pelo Swing. Isso aparece em [CalculatorWindow.java](../src/main/java/br/com/bertassi/mvccalculator/gui/CalculatorWindow.java), mas quem implementa o padrão é o próprio Swing, não este projeto.
+- **Strategy.** No livro, a tela entrega a reação aos cliques a um Controller que pode ser trocado por outro. Aqui, o que pode ser trocado é a tela: o Controller só conhece o contrato `CalculatorView`, então qualquer tela que o cumpra serve. Os testes do Controller usam uma tela falsa no lugar da janela, o que mostra a troca funcionando. Trocar o Controller também seria possível, mas o projeto nunca precisou de um segundo.
+
+## O erro didático: o nome prometia, o código não cumpria
+
+O pacote se chama `mvccalculator` desde o início. Mas, até a migração de 12/12/2026, a `CalculatorController` fazia tudo sozinha: guardava os números da conta, fazia os cálculos e mexia direto nos botões e no visor. Não havia Model; as contas moravam dentro do Controller.
 
 ```mermaid
 flowchart TD
@@ -66,11 +74,11 @@ flowchart TD
     end
 ```
 
-Esse é o exemplo prático de uma lição recorrente em design patterns: **nomear uma classe ou um pacote segundo um padrão não aplica o padrão.** Só a separação de responsabilidades aplica. A migração descrita em [ARCHITECTURE_HISTORY.md](ARCHITECTURE_HISTORY.md) extraiu o `CalculatorEngine` (Model puro, sem Swing) e reduziu o `CalculatorController` a tradutor de eventos — só então o MVC passou a existir de fato, não só no nome do pacote. O último passo veio em 13/12/2026: o Controller deixou de conhecer a tela Swing concreta e passou a depender só do contrato `CalculatorView`.
+Fica a lição: **dar a uma classe ou pacote o nome de um padrão não aplica o padrão.** O que aplica é separar as responsabilidades. A migração contada em [ARCHITECTURE_HISTORY.md](ARCHITECTURE_HISTORY.md) tirou as contas do Controller e as colocou no `CalculatorEngine`, que não sabe nada de Swing. O Controller ficou só com a tarefa de traduzir cliques em chamadas. Em 13/12/2026 veio o último passo: o Controller deixou de conhecer a janela e passou a conhecer só o contrato `CalculatorView`.
 
-## Como verificar a separação por conta própria
+## Como conferir a separação
 
-- Testabilidade: o `CalculatorEngine` tem [testes JUnit 5](../src/test/java/br/com/bertassi/mvccalculator/domain/CalculatorEngineTest.java) que rodam sem abrir nenhuma janela — prova de que a regra de negócio não depende de Swing.
-- O Controller também é testado sem janela: [CalculatorControllerTest.java](../src/test/java/br/com/bertassi/mvccalculator/controller/CalculatorControllerTest.java) usa uma tela falsa que implementa `CalculatorView`.
-- Busca de dependência: `grep -rE "javax.swing|java.awt" src/main/java/br/com/bertassi/mvccalculator/domain src/main/java/br/com/bertassi/mvccalculator/controller src/main/java/br/com/bertassi/mvccalculator/view` não deve retornar nada. O Swing fica confinado em `gui/`.
-- Papel do Controller: `CalculatorController` não guarda nenhum campo de estado de cálculo. Cada aviso da View vira uma chamada ao `CalculatorEngine`, e o resultado volta para a View.
+- **As contas são testadas sem janela:** os [testes do `CalculatorEngine`](../src/test/java/br/com/bertassi/mvccalculator/domain/CalculatorEngineTest.java) rodam sem abrir tela nenhuma.
+- **O Controller também:** [CalculatorControllerTest.java](../src/test/java/br/com/bertassi/mvccalculator/controller/CalculatorControllerTest.java) usa uma tela falsa que cumpre o contrato `CalculatorView`.
+- **Nenhum Swing fora da tela:** `grep -rE "javax.swing|java.awt" src/main/java/br/com/bertassi/mvccalculator/domain src/main/java/br/com/bertassi/mvccalculator/controller src/main/java/br/com/bertassi/mvccalculator/view` não encontra nada. O Swing fica só em `gui/`.
+- **O Controller não guarda números:** a `CalculatorController` não tem nenhum campo com estado de conta. Cada aviso da tela vira uma chamada ao `CalculatorEngine`, e o resultado volta para a tela.

@@ -1,10 +1,10 @@
 # História da arquitetura
 
-Esta página conta como o projeto chegou à arquitetura atual: de onde ele veio, que problema isso trazia, o que foi corrigido e por que valeu modernizar. O padrão MVC em si, aplicado a este código, está em [MVC_PATTERN.md](MVC_PATTERN.md); o estado presente da implementação, no [README](../README.md); o plano que guiou a migração, na [proposta de arquitetura](ARCHITECTURE_PROPOSAL.md); o que falta, em [control/STATUS.md](../control/STATUS.md).
+Esta página conta como o projeto chegou ao formato atual: como ele era, o que atrapalhava, o que mudou e por que valeu a pena. O padrão MVC aplicado a este código está em [MVC_PATTERN.md](MVC_PATTERN.md), e o plano que guiou a migração, na [proposta de arquitetura](ARCHITECTURE_PROPOSAL.md).
 
-## Onde começou
+## Como era
 
-O projeto nasceu em 2018 como um exercício de Swing em NetBeans. O commit inicial deste repositório (`874e2f5`, 26/11/2026) importou esse projeto como estava: build em Ant (`build.xml`, `nbproject/`), Java 10 como alvo de compilação, e uma única classe `CalculatorController` concentrando quase tudo — estado da calculadora, regra aritmética e manipulação direta dos componentes Swing (`JButton`, `JLabel`).
+O projeto nasceu em 2018 como um exercício de Swing feito no NetBeans. Em 26/11/2026, chegou a este repositório do jeito que estava: compilado com Ant (`build.xml`, `nbproject/`), voltado para o Java 10 e com quase tudo dentro de uma única classe, a `CalculatorController`. Ela guardava os números da conta, fazia os cálculos e ainda mexia direto nos botões e no visor da tela.
 
 ```mermaid
 flowchart TD
@@ -33,17 +33,17 @@ flowchart TD
     end
 ```
 
-## O problema
+## O que atrapalhava
 
-O nome do pacote (`mvccalculator`) prometia MVC, mas o controller fazia o papel de três camadas ao mesmo tempo. Isso trazia três dores concretas, registradas no `TODO.md` herdado do projeto original e depois rastreadas como tarefas no `control/STATUS.md`:
+O pacote se chamava `mvccalculator`, mas não havia MVC nenhum: uma classe fazia o trabalho das três camadas. Na prática, isso causava três problemas:
 
-- **Testar a regra de cálculo exigia abrir uma janela.** Sem uma camada de domínio isolada, não havia como escrever um teste automatizado para "quanto é `200 + 10%`" sem instanciar Swing.
-- **O build dependia de ferramenta instalada globalmente e de artefatos versionados.** Ant e NetBeans exigiam configuração local (`nbproject/private/private.properties` chegou a guardar um caminho absoluto do Windows), e o projeto visava Java 10, já fora do ciclo de suporte longo.
-- **Constantes soltas em vez de tipos.** `ButtonID` e `OperationID` eram classes de constantes `int`, sem a segurança de tipo de um enum; e havia `System.out.println` espalhado em fluxo normal, sobra de depuração.
+- **Para testar uma conta, era preciso abrir a janela.** Não havia como escrever um teste automático para "quanto é `200 + 10 %`" sem criar a tela inteira.
+- **Compilar dependia da máquina.** Ant e NetBeans precisavam estar configurados em cada computador (um arquivo chegou a guardar um caminho do Windows), e o Java 10 já não recebia atualizações.
+- **Números soltos no lugar de tipos.** As operações eram identificadas por constantes `int`, e não por um `enum`. Nada impedia passar um número qualquer por engano. Também havia `System.out.println` esquecidos de depurações antigas.
 
-## O que foi corrigido
+## O que mudou
 
-Em 12/12/2026, foi decidido o alcance de uma rodada de modernização (registrada em `control/STATUS.md`, seção "Plano de modernização", no commit `511c373`) e a execução seguiu em passos, cada um validado por compilação e testes antes do próximo:
+Em 12/12/2026, foi decidido modernizar o projeto em seis passos. Cada passo só começava depois de o anterior compilar e passar nos testes:
 
 ```mermaid
 flowchart TD
@@ -57,9 +57,9 @@ flowchart TD
     P1 --> P2 --> P3 --> P4 --> P5 --> P6
 ```
 
-Essa ordem — Maven primeiro, lógica depois — foi uma escolha deliberada: ter o build novo funcionando antes de tocar na regra de negócio permitia validar cada passo compilando e rodando o `jar`, em vez de arriscar mudar tudo de uma vez.
+O Maven veio primeiro de propósito. Com o build novo funcionando, cada mudança na lógica podia ser conferida na hora, compilando e rodando, em vez de mexer em tudo de uma vez e torcer para dar certo.
 
-O resultado é a separação que o nome do pacote sempre prometeu:
+Ao fim dos seis passos, cada camada tinha seu lugar:
 
 ```mermaid
 flowchart TD
@@ -88,23 +88,21 @@ flowchart TD
     gui --> CTRL
 ```
 
-Depois disso, em 13/12/2026, a tela foi renomeada para `CalculatorWindow` e o controller passou a depender só do contrato `CalculatorView`. A estrutura atual está em [MVC_PATTERN.md](MVC_PATTERN.md).
+O `CalculatorEngine` passou a ser testado sem abrir janela nenhuma. A migração deixou 24 testes em [CalculatorEngineTest.java](../src/test/java/br/com/bertassi/mvccalculator/domain/CalculatorEngineTest.java), cobrindo as quatro operações, divisão por zero, troca de sinal, ponto decimal, contas encadeadas e o limite de dígitos do visor. Todos rodam em milissegundos.
 
-`CalculatorEngine` passou a ser testável sem abrir nenhuma janela: a migração entregou 24 testes JUnit 5 em [CalculatorEngineTest.java](../src/test/java/br/com/bertassi/mvccalculator/domain/CalculatorEngineTest.java), que cobrem operações básicas, divisão por zero, troca de sinal, decimal, encadeamento de operações e o limite de dígitos do visor — rodando em milissegundos, sem interface gráfica.
+No dia seguinte, 13/12/2026, a tela passou a se chamar `CalculatorWindow` e o controller deixou de conhecê-la diretamente: hoje ele só conhece o contrato `CalculatorView`. O desenho atual está em [MVC_PATTERN.md](MVC_PATTERN.md).
 
-## Por que modernizar valia a pena
+## Por que valeu a pena
 
-- **Testar deixou de exigir interface gráfica.** A regra de negócio agora roda e é verificada em uma camada pura, isolada da tela.
-- **O build deixou de depender de instalação local.** O Maven Wrapper (`./mvnw`) dispensa ter Maven ou NetBeans instalados; `./mvnw test` e `./mvnw exec:java` bastam.
-- **Java 21 (LTS) substituiu o alvo Java 10**, já fora do ciclo de suporte longo quando a migração começou.
-- **Nada essencial se perdeu no caminho.** A revisão final de branch (commit `cc755e9`, 12/12/2026) comparou o comportamento novo com o antigo e confirmou paridade, inclusive em comportamentos obscuros como a interação entre troca de sinal e operação pendente — documentada no Javadoc de `CalculatorEngine` como fidelidade proposital ao original, não limpeza.
+- **Testar não exige mais tela.** As contas são conferidas numa camada que não sabe que existe janela.
+- **Compilar não depende mais da máquina.** O Maven Wrapper (`./mvnw`) baixa o que precisa; `./mvnw test` e `./mvnw exec:java` bastam.
+- **Java 21 no lugar do Java 10.** É uma versão com suporte de longo prazo.
+- **A calculadora continuou fazendo as mesmas contas.** A revisão final comparou o comportamento novo com o antigo, até em casos estranhos, como trocar o sinal no meio de uma operação. Essas esquisitices foram mantidas de propósito e estão explicadas no Javadoc do `CalculatorEngine`.
 
-## O que ficou de fora, de propósito
+## O que ficou para depois
 
-A migração não tentou resolver tudo de uma vez. Ficaram fora desta rodada, por decisão explícita, registradas como pendências reais em [control/STATUS.md](../control/STATUS.md):
+A migração não tentou resolver tudo de uma vez, para reduzir o risco. Três coisas ficaram para uma segunda rodada, feita em 13/12/2026:
 
-- **Extrair uma interface de view enxuta**, para o controller não depender de `NewCalculatorGUI` concreto. Foi feito depois, em 13/12/2026, com o contrato `CalculatorView` (detalhes em [MVC_PATTERN.md](MVC_PATTERN.md)).
-- **Padronizar nomenclatura**: identificadores em português ou com grafia errada, como `acumulator` e `jLabelVisor`, continuaram como estavam, por fidelidade comportamental deliberada. Foram renomeados depois, em 13/12/2026, junto com a tela `NewCalculatorGUI`, que passou a se chamar `CalculatorWindow`.
-- Um comportamento legado específico (ponto decimal duplicado depois de uma operação, que gera erro não tratado) foi confirmado como idêntico ao comportamento original, não uma regressão — e ficou registrado em vez de corrigido. Foi corrigido depois, em 13/12/2026, com testes que reproduzem o erro.
-
-Essas pendências não são lacunas descobertas depois: são o resultado de uma escolha de escopo, para reduzir o risco da primeira migração.
+- **Um contrato para a tela**, para o controller não depender da classe Swing. Virou o `CalculatorView` (detalhes em [MVC_PATTERN.md](MVC_PATTERN.md)).
+- **Nomes em português ou com erro de grafia**, como `acumulator` e `jLabelVisor`. Foram trocados por `accumulator` e `jLabelDisplay`.
+- **Um defeito antigo no ponto decimal**: apertar o ponto logo depois de uma operação gerava um erro. A migração confirmou que o defeito já existia antes e só depois o corrigiu, com testes que reproduzem o problema.

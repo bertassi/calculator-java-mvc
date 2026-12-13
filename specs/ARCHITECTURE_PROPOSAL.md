@@ -227,7 +227,7 @@ Minha recomendacao: nao fazer JavaFX na primeira etapa. Primeiro estabilizar reg
 
 ## Sequência a confirmar
 
-A proposta original começava por Maven e reorganização das fontes antes de JUnit e extração do engine, e retirava Ant/NetBeans somente após validar o novo fluxo. O TODO original recomendava começar pela validação Ant, testes e correções antes de migrar para Maven. A ordem foi decidida em 2026-12-12: Maven primeiro (registro em `control/STATUS.md` no commit `511c373`); as tarefas são acompanhadas no STATUS.
+A proposta original começava por Maven e reorganização das fontes antes de JUnit e extração do engine, e retirava Ant/NetBeans somente após validar o novo fluxo. O TODO original recomendava começar pela validação Ant, testes e correções antes de migrar para Maven. A ordem foi decidida em 2026-12-12: Maven primeiro; as tarefas são acompanhadas no STATUS.
 
 Os critérios abaixo descrevem o alvo futuro, não uma verificação já concluída.
 

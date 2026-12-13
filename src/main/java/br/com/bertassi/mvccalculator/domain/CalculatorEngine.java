@@ -1,60 +1,60 @@
 package br.com.bertassi.mvccalculator.domain;
 
 /**
- * Pure domain port of the calculator's behavior, with no dependency on
- * Swing or AWT. This absorbs two things that used to live apart in the
- * previous controller-centric design (see the git history at commit
- * {@code 9bb4a00} for the original code):
+ * The Model of the calculator: it keeps the numbers and does the math.
+ * It knows nothing about Swing, buttons or windows, which is why it can be
+ * tested on its own (see {@code CalculatorEngineTest}).
+ *
+ * <p>Each public method is one key of the calculator. The method changes the
+ * internal state and returns a {@link CalculatorState} with the text the
+ * display should show next. The controller takes that state and hands it
+ * to the screen.</p>
+ *
+ * <p>How the state works, using {@code 12 + 30 =} as an example:</p>
  * <ul>
- *   <li>the arithmetic ({@code add}, {@code subtract}, {@code multiply},
- *       {@code divide}, {@code percentage}, {@code changeSignal});</li>
- *   <li>the state machine ({@code accumulator}, {@code register},
- *       {@code operation}, {@code append}, and the digit/operator
- *       dispatch that used to live in the view's button handlers).</li>
+ *   <li>typing {@code 1} and {@code 2} builds the text "12" in
+ *       {@code display}, and {@code accumulator} follows it as the
+ *       number 12;</li>
+ *   <li>pressing {@code +} saves 12 in {@code register}, remembers ADD in
+ *       {@code operation} and sets {@code append} to false, so the next
+ *       digit starts a new number instead of being glued to "12";</li>
+ *   <li>typing {@code 3} and {@code 0} builds "30" in the same way;</li>
+ *   <li>pressing {@code =} computes {@code register + accumulator}
+ *       (12 + 30) and shows "42.0".</li>
  * </ul>
  *
- * <p>The engine keeps its own display text, mirroring what used to be
- * the display label's text, because several quirks inherited from the
- * previous controller are driven by the displayed text rather than by
- * the numeric accumulator alone. Those quirks are preserved here, so
- * that this engine behaves the way the original calculator did, except
- * for two keys. The decimal point: a point typed right after an operator
- * or a result now starts a fresh "0." instead of being glued to the
- * previous number, which used to crash on the next digit. The percentage:
- * it now follows common calculators inside an operation (see
- * {@link #percentage()}) instead of dropping the pending operation.</p>
+ * <p>This class was extracted from an older controller that did everything
+ * at once. Its odd behaviors were kept on purpose, so the calculator still
+ * works the way it always did. Three things were fixed: a digit typed
+ * after a lone "0" or after "Error" used to be ignored, the decimal point
+ * used to crash after an operator, and the percent key now works like on
+ * common calculators (see {@link #percentage()}).</p>
  *
  * @author eduardo
  */
 public final class CalculatorEngine
 {
+    /** The display fits at most 18 characters; extra digits are ignored. */
     private static final int MAX_DISPLAY_LENGTH = 18;
 
+    /** The number currently on the display, as a number. */
     private double accumulator;
+
+    /** The first number of the operation, saved when an operator is pressed. */
     private double register;
+
+    /** The operator waiting for {@code =}, or {@code null} when there is none. */
     private Operation operation;
-    private boolean append;
-    private String display;
 
     /**
-     * Mirrors a quirk of the previous controller (see the git history at
-     * commit {@code 9bb4a00} for the original code): its sign-change case
-     * sets its operation field to a non-arithmetic marker unconditionally
-     * (even when the zero guard skips the actual sign flip), overwriting
-     * whatever binary operator (add/subtract/multiply/divide) was pending,
-     * and it never resets that field back to idle afterwards. So after any
-     * call to {@link #changeSignal()}, any operator the user had already
-     * selected is discarded: the next {@code =} no longer applies it. This
-     * flag reproduces that marker without adding a non-arithmetic value to
-     * the public {@link Operation} enum: {@link #changeSignal()} also sets
-     * {@link #operation} back to {@code null}, which is what actually makes
-     * {@link #equals()} a no-op afterwards (it only recognizes a pending
-     * ADD/SUBTRACT/MULTIPLY/DIVIDE); this flag is what keeps
-     * {@link #digit(int)} and {@link #dot()} routed through the "operation
-     * pending" branch (same branch a real pending operator would take) even
-     * though {@link #operation} is now {@code null}.
+     * True while a number is being typed, so the next digit is added to it.
+     * False right after an operator or a result, so the next digit starts a
+     * new number.
      */
-    private boolean signChangeMarker;
+    private boolean append;
+
+    /** The exact text on the display, such as "0", "12", "0." or "Error". */
+    private String display;
 
     public CalculatorEngine ()
     {
@@ -63,59 +63,40 @@ public final class CalculatorEngine
         this.operation = null;
         this.append = false;
         this.display = "0";
-        this.signChangeMarker = false;
-    }
-
-    private boolean isOperationPending ()
-    {
-        return this.operation != null || this.signChangeMarker;
     }
 
     /**
-     * Digit button (0-9), equivalent to the previous controller's button
-     * handler for the ten digit buttons.
+     * Digit keys, 0 to 9. If no number is being typed ({@code append} is
+     * false: at the start, after an operator, a result or an error), the
+     * digit starts a new number. Otherwise it is added to the end of the
+     * number being typed, up to the display limit. A lone "0" is replaced
+     * instead of becoming "05".
      */
     public CalculatorState digit (int value)
     {
         String digitText = String.valueOf(value);
 
-        if (this.display.equals("0") && !this.append && !this.isOperationPending())
+        if (!this.append || this.display.equals("0"))
         {
+            // Start a new number, or replace the lone "0".
             this.append = true;
             this.display = digitText;
-            this.accumulator = Double.parseDouble(digitText);
         }
-        else if (!this.display.equals("0") && this.append && !this.isOperationPending())
+        else if (this.display.length() < MAX_DISPLAY_LENGTH)
         {
-            if (this.display.length() < MAX_DISPLAY_LENGTH)
-            {
-                this.display = this.display + digitText;
-                this.accumulator = Double.parseDouble(this.display);
-            }
+            // Add the digit to the end of the number being typed.
+            this.display = this.display + digitText;
         }
 
-        if (!this.display.equals("0") && !this.append && this.isOperationPending())
-        {
-            this.append = true;
-            this.display = digitText;
-            this.accumulator = Double.parseDouble(digitText);
-        }
-        else if (!this.display.equals("0") && this.append && this.isOperationPending())
-        {
-            if (this.display.length() < MAX_DISPLAY_LENGTH)
-            {
-                this.display = this.display + digitText;
-                this.accumulator = Double.parseDouble(this.display);
-            }
-        }
-
+        this.accumulator = Double.parseDouble(this.display);
         return this.snapshot();
     }
 
     /**
-     * Decimal point button. When no number is being typed (start, after an
-     * operator or after a result), it starts a new number "0."; otherwise
-     * it adds the point to the number being typed, at most once.
+     * Decimal point key. With no number being typed (at the start, after an
+     * operator or after a result), it starts a new number "0.". Otherwise it
+     * adds the point to the number being typed, only once: "1.5" never
+     * becomes "1.5.".
      */
     public CalculatorState dot ()
     {
@@ -134,13 +115,13 @@ public final class CalculatorEngine
     }
 
     /**
-     * Registers a pending binary operation, equivalent to the previous
-     * controller's handler for the add/subtract/multiply/divide buttons.
+     * Operator keys: +, -, * and /. Saves the number on the display as the
+     * first number of the operation and waits for the second one. Nothing
+     * is computed yet; that happens on {@link #equals()}.
      */
     public CalculatorState operation (Operation op)
     {
         this.operation = op;
-        this.signChangeMarker = false;
         this.append = false;
         this.register = this.accumulator;
 
@@ -148,12 +129,10 @@ public final class CalculatorEngine
     }
 
     /**
-     * Applies the pending operation, equivalent to the previous
-     * controller's handler for the equals button. If there is no
-     * pending operation, this is a no-op (the screen is left
-     * untouched) -- which is also what happens right after
-     * {@link #changeSignal()} overwrites the pending operator, see its
-     * Javadoc.
+     * Equals key. Computes "first number, operator, number on the display"
+     * and shows the result. Dividing by zero shows "Error" and resets the
+     * calculator. With no operator waiting, nothing happens, which is also
+     * the case right after the sign key (see {@link #changeSignal()}).
      */
     public CalculatorState equals ()
     {
@@ -195,14 +174,10 @@ public final class CalculatorEngine
         return this.snapshot();
     }
 
-    /**
-     * Equivalent to the previous controller's "clear" button: resets the
-     * engine back to its initial state.
-     */
+    /** Clear key (AC). Forgets everything and goes back to "0". */
     public CalculatorState clear ()
     {
         this.operation = null;
-        this.signChangeMarker = false;
         this.accumulator = 0;
         this.register = 0;
         this.append = false;
@@ -212,28 +187,15 @@ public final class CalculatorEngine
     }
 
     /**
-     * Equivalent to the previous controller's "change sign" button: sets
-     * the non-IDLE marker unconditionally (ported from the controller
-     * setting its operation field to a non-arithmetic marker at the top
-     * of its case, before the guard) and only flips the sign if the
-     * accumulator is not zero, replicating the "accumulator not zero"
-     * guard.
+     * Sign key (+/-). Turns the number on the display from positive to
+     * negative or back. A zero is left alone, since -0 would make no sense.
      *
-     * <p>This also overwrites any pending binary operator
-     * ({@link #operation}), exactly like the previous controller
-     * overwrote its own operation field: if the user had already
-     * pressed add/subtract/multiply/divide before pressing this button,
-     * that pending operator is discarded, and the next {@code =} does
-     * nothing with it (see {@link #equals()}). Just like the previous
-     * controller, the {@link #signChangeMarker} itself is never cleared
-     * here -- it stays until a real operator, {@link #clear()}, or
-     * {@link #percentage()} is applied, so the next {@code digit}/
-     * {@code dot} call is routed through the "operation pending"
-     * branch.</p>
+     * <p>Watch out: this key also throws away any operator waiting for
+     * {@code =}, as the original calculator did. So in {@code 5 + 3 +/- =},
+     * the {@code =} does nothing, because the {@code +} is gone.</p>
      */
     public CalculatorState changeSignal ()
     {
-        this.signChangeMarker = true;
         this.operation = null;
         if (this.accumulator != 0)
         {
@@ -246,22 +208,25 @@ public final class CalculatorEngine
     }
 
     /**
-     * Percentage button, following common calculators. With a pending add
-     * or subtract, the number typed becomes that percent of the first
-     * number ({@code 200 + 10 %} shows 20, then {@code =} gives 220). With
-     * a pending multiply or divide, it is divided by 100 ({@code 200 * 10 %}
-     * shows 0.1, then {@code =} gives 20). The pending operation is kept
-     * for {@code =}, and the next digit starts a new number. Without a
-     * pending operation, the number is divided by 100, with the same zero
-     * guard as {@link #changeSignal()}.
+     * Percent key, working like on common calculators:
+     * <ul>
+     *   <li>with + or - waiting, the number becomes that percent of the first
+     *       number: {@code 200 + 10 %} shows 20, and {@code =} gives 220;</li>
+     *   <li>with * or / waiting, the number is divided by 100:
+     *       {@code 200 * 10 %} shows 0.1, and {@code =} gives 20;</li>
+     *   <li>with no operator waiting, the number is divided by 100
+     *       (a zero is left alone).</li>
+     * </ul>
+     * The operator stays waiting for {@code =}, and the next digit starts a
+     * new number.
      */
     public CalculatorState percentage ()
     {
-        this.signChangeMarker = false;
 
         if (this.operation != null)
         {
             double typed = Double.parseDouble(this.display);
+            // "Percent of the first number" only makes sense for + and -.
             boolean ofFirstNumber = this.operation == Operation.ADD || this.operation == Operation.SUBTRACT;
             this.accumulator = ofFirstNumber ? this.register * percentage(typed) : percentage(typed);
             this.display = String.valueOf(this.accumulator);
@@ -277,20 +242,19 @@ public final class CalculatorEngine
         return this.snapshot();
     }
 
-    /**
-     * Current state, without pressing any key.
-     */
+    /** What the display shows right now, without pressing any key. */
     public CalculatorState state ()
     {
         return this.snapshot();
     }
 
+    /** Packs the display text into the object handed to the controller. */
     private CalculatorState snapshot ()
     {
         return new CalculatorState(this.display);
     }
 
-    // --- Arithmetic ported verbatim from the previous controller's model ---
+    // --- The arithmetic itself: small helpers, kept as in the original code ---
 
     private static double add (double a, double b)
     {
@@ -307,6 +271,7 @@ public final class CalculatorEngine
         return a * b;
     }
 
+    /** Throws instead of returning Infinity, so {@link #equals()} can show "Error". */
     private static double divide (double dividend, double divisor) throws DivideByZeroException
     {
         if (divisor == 0)
