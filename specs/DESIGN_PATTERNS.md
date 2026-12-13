@@ -1,6 +1,6 @@
 # Design patterns: panorama
 
-Este projeto existe, em parte, como exercício de um design pattern específico: o MVC (veja [MVC_PATTERN.md](MVC_PATTERN.md) para como ele se aplica a este código). Esta página dá o contexto mais amplo — de onde vêm os "design patterns" como vocabulário, quais são os clássicos do catálogo mais citado e onde o MVC se encaixa (ou não) nesse catálogo.
+Este projeto existe, em parte, como exercício de um design pattern específico: o MVC ([MVC_PATTERN.md](MVC_PATTERN.md) mostra como ele se aplica a este código). Esta página dá o contexto mais amplo — de onde vêm os "design patterns" como vocabulário, quais são os clássicos do catálogo mais citado e onde o MVC se encaixa (ou não) nesse catálogo.
 
 ## A referência clássica
 
@@ -62,4 +62,4 @@ Curiosamente, o próprio livro do GoF cita o MVC já no Capítulo 1 (Introduçã
 - **Composite** — as Views podem ser aninhadas (um painel que contém botões e campos) e tratadas de forma uniforme.
 - **Strategy** — a View delega a lógica de resposta às interações do usuário a um Controller intercambiável.
 
-Veja [MVC_PATTERN.md](MVC_PATTERN.md) para como essa composição aparece (e como nem sempre apareceu) neste projeto.
+[MVC_PATTERN.md](MVC_PATTERN.md) mostra como essa composição aparece (e como nem sempre apareceu) neste projeto.

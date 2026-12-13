@@ -4,7 +4,7 @@ Calculadora desktop em Java Swing, com camadas de modelo, visão e controle, ima
 
 Para acompanhamento do trabalho, consulte [control/STATUS.md](control/STATUS.md).
 
-## O que você aprende com este código
+## O que este código ensina
 
 Este projeto existe, em parte, como exercício do design pattern MVC — não só para usar o padrão, mas para mostrar, com um caso real, a diferença entre nomear algo segundo um padrão e de fato aplicá-lo. Leitura recomendada, nesta ordem:
 

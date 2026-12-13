@@ -1,10 +1,10 @@
 # História da arquitetura
 
-Esta página conta como o projeto chegou à arquitetura atual: de onde ele veio, que problema isso trazia, o que foi corrigido e por que valeu modernizar. Para o padrão MVC em si, aplicado a este código, veja [MVC_PATTERN.md](MVC_PATTERN.md); para o estado presente da implementação, veja o [README](../README.md); para o plano que guiou a migração, veja a [proposta de arquitetura](ARCHITECTURE_PROPOSAL.md); para o que falta, veja [control/STATUS.md](../control/STATUS.md).
+Esta página conta como o projeto chegou à arquitetura atual: de onde ele veio, que problema isso trazia, o que foi corrigido e por que valeu modernizar. O padrão MVC em si, aplicado a este código, está em [MVC_PATTERN.md](MVC_PATTERN.md); o estado presente da implementação, no [README](../README.md); o plano que guiou a migração, na [proposta de arquitetura](ARCHITECTURE_PROPOSAL.md); o que falta, em [control/STATUS.md](../control/STATUS.md).
 
 ## Onde começou
 
-O projeto nasceu como um exercício de Swing em NetBeans, com copyright de 2018 nos cabeçalhos do código. Esses cabeçalhos diziam "All Rights Reserved", o que contradizia a licença GPLv3 do projeto, e foram removidos em 13/12/2026. O commit inicial deste repositório (`874e2f5`, 26/11/2026) importou esse projeto como estava: build em Ant (`build.xml`, `nbproject/`), Java 10 como alvo de compilação, e uma única classe `CalculatorController` concentrando quase tudo — estado da calculadora, regra aritmética e manipulação direta dos componentes Swing (`JButton`, `JLabel`).
+O projeto nasceu em 2018 como um exercício de Swing em NetBeans. O commit inicial deste repositório (`874e2f5`, 26/11/2026) importou esse projeto como estava: build em Ant (`build.xml`, `nbproject/`), Java 10 como alvo de compilação, e uma única classe `CalculatorController` concentrando quase tudo — estado da calculadora, regra aritmética e manipulação direta dos componentes Swing (`JButton`, `JLabel`).
 
 ```mermaid
 flowchart TD
@@ -103,7 +103,7 @@ Depois disso, em 13/12/2026, a tela foi renomeada para `CalculatorWindow` e o co
 
 A migração não tentou resolver tudo de uma vez. Ficaram fora desta rodada, por decisão explícita, registradas como pendências reais em [control/STATUS.md](../control/STATUS.md):
 
-- **Extrair uma interface de view enxuta**, para o controller não depender de `NewCalculatorGUI` concreto. Foi feito depois, em 13/12/2026, com o contrato `CalculatorView` (veja [MVC_PATTERN.md](MVC_PATTERN.md)).
+- **Extrair uma interface de view enxuta**, para o controller não depender de `NewCalculatorGUI` concreto. Foi feito depois, em 13/12/2026, com o contrato `CalculatorView` (detalhes em [MVC_PATTERN.md](MVC_PATTERN.md)).
 - **Padronizar nomenclatura**: identificadores em português ou com grafia errada, como `acumulator` e `jLabelVisor`, continuaram como estavam, por fidelidade comportamental deliberada. Foram renomeados depois, em 13/12/2026, junto com a tela `NewCalculatorGUI`, que passou a se chamar `CalculatorWindow`.
 - Um comportamento legado específico (ponto decimal duplicado depois de uma operação, que gera erro não tratado) foi confirmado como idêntico ao comportamento original, não uma regressão — e ficou registrado em vez de corrigido. Foi corrigido depois, em 13/12/2026, com testes que reproduzem o erro.
 

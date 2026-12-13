@@ -1,6 +1,6 @@
 # O padrão MVC, aplicado a este código
 
-Este projeto existe como exercício do padrão Model-View-Controller (MVC). Para o panorama de onde o MVC se encaixa entre os design patterns mais conhecidos, veja [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md). Esta página detalha o padrão em si e mostra, com classes reais deste repositório, onde cada papel vive — e onde o projeto, apesar do nome, não aplicou o padrão por um bom tempo.
+Este projeto existe como exercício do padrão Model-View-Controller (MVC). O panorama de onde o MVC se encaixa entre os design patterns mais conhecidos está em [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md). Esta página detalha o padrão em si e mostra, com classes reais deste repositório, onde cada papel vive — e onde o projeto, apesar do nome, não aplicou o padrão por um bom tempo.
 
 ## Por que separar Model, View e Controller
 
@@ -36,7 +36,7 @@ flowchart TD
     CTRL -- "view.render(state)" --> GUI
 ```
 
-Em código, uma tecla digitada percorre exatamente esse caminho. Ao ser criado, o `CalculatorController` (Controller) se inscreve nos avisos da View: "quando apertarem uma operação, me avise". O botão `+` da `CalculatorWindow` (View) então avisa `Operation.ADD`. O Controller chama `engine.operation(Operation.ADD)` no `CalculatorEngine` (Model), recebe de volta um `CalculatorState` com o novo texto do visor e o entrega à View com `view.render(state)`. Veja [CalculatorController.java](../src/main/java/br/com/bertassi/mvccalculator/controller/CalculatorController.java).
+Em código, uma tecla digitada percorre exatamente esse caminho. Ao ser criado, o `CalculatorController` (Controller) se inscreve nos avisos da View para ser chamado quando uma operação for apertada. O botão `+` da `CalculatorWindow` (View) então avisa `Operation.ADD`. O Controller chama `engine.operation(Operation.ADD)` no `CalculatorEngine` (Model), recebe de volta um `CalculatorState` com o novo texto do visor e o entrega à View com `view.render(state)`. Código em [CalculatorController.java](../src/main/java/br/com/bertassi/mvccalculator/controller/CalculatorController.java).
 
 O Controller conhece só o contrato [CalculatorView.java](../src/main/java/br/com/bertassi/mvccalculator/view/CalculatorView.java), que não menciona Swing. É a `CalculatorWindow` que sabe quais `JButton` correspondem a cada aviso. Por isso o Controller pode ser testado com uma tela falsa, sem abrir janela, em [CalculatorControllerTest.java](../src/test/java/br/com/bertassi/mvccalculator/controller/CalculatorControllerTest.java).
 
